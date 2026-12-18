@@ -6,14 +6,14 @@ WanderStow is an offline-first adventure companion for camping and road trips. T
 
 ## Project status
 
-**Milestone 1 · Project foundation.** The Kotlin and Jetpack Compose starter app builds and launches. Trip planning, offline packs, maps, route recording, and journaling are planned features.
+**Milestone 2 · Design system complete.** The app has a light and dark theme, four navigation tabs, and a sample Lake District trip with an itinerary and offline-readiness labels. Local trip management is the next milestone.
 
 ## Run locally
 
 1. Clone the repository and open its root folder in Android Studio Rabbit 3 or a compatible newer version.
 2. In SDK Manager, install Android SDK Platform **37.1**. The app targets API 36 and runs on API 26 or newer.
 3. Sync Gradle using the included wrapper. The project specifies **JDK 25** for the Gradle daemon. Gradle can provision it during sync if it is missing.
-4. Select the **app** run configuration and a compatible emulator or connected device. Click **Run** and look for **Hello Android!** on the starter screen.
+4. Select the **app** run configuration and a compatible emulator or connected device. Click **Run**. The app opens on **Trips** with the sample Lake District summary.
 
 The application ID is `com.shruti.wanderstow`.
 

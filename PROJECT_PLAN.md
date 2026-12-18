@@ -1,0 +1,36 @@
+# WanderStow project plan
+
+## First release goal
+
+A traveller can plan a Lake District trip, download a permitted map region, places and a forecast before departure, then reopen the trip in airplane mode. They can read the itinerary and packing list, explore the saved map and places, record a walk, and add a journal entry while offline.
+
+The release demo starts with a prepared trip and a cold launch in airplane mode. It ends with a saved route and journal entry that are still available after relaunch. The workflow uses local storage and needs no account.
+
+## Milestone 1 · Project foundation
+
+- [x] Created the native Kotlin and Jetpack Compose project with application ID `com.shruti.wanderstow` and a single Gradle module, `:app`.
+- [x] Verified the debug build, local unit test, and Android lint with `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`.
+- [x] Launched the starter app from Android Studio and confirmed that it displays **Hello Android!**
+- [x] Pushed the [README](README.md), [contributor guide](AGENTS.md), [design showcase](docs/index.html), and [ADR 0001](docs/adr/0001-sdk-and-single-module.md) to GitHub. The ADR records API 26 as the minimum, 36 as the target, and 37.1 as the compile SDK.
+
+## Milestone 2 · Design system
+
+- [x] Apply a reusable Material 3 Compose theme with light and dark colour schemes, the Forest Pine, Parchment, Trail Orange, and Charcoal palette, and Libre Baskerville headings with Manrope body text and controls.
+- [x] Wire a basic Navigation Compose shell with Trips, Explore, Journal, and Settings. Each tab opens its destination and has a visible and accessible selected state. Use placeholders for destinations whose features come later.
+- [x] Create one trip-summary screen with sample data and reusable itinerary and offline-readiness components. Provide readable text labels for readiness states and show ready and incomplete variants in Compose previews.
+- [x] Check the trip summary in light and dark mode and at large font sizes. Run the shell on an emulator or device, verify tab navigation, and check that TalkBack announces tab selection and readiness labels.
+
+Verified on the Android 16 emulator. The Trips summary displayed in light mode and in dark mode at 150% text size. The debug build, unit test, and lint passed. TalkBack 16.0 announced all four tab names and their selected state on activation. It read each readiness row as one focus stop, including Maps as Not saved, Places as Ready, and Weather as Stale.
+
+## Later milestones
+
+- **3 · Local trip management** — Store trips in Room and verify that creating, editing, and archiving trips works after an offline relaunch.
+- **4 · Trip planning** — Add day-by-day itineraries, reusable packing checklists, and saved places.
+- **5 · API integration** — Add weather, geocoding, and amenity discovery with cached results and explicit stale and error states.
+- **6 · Offline trip packs** — Implement preparation progress, cancellation, retry, and interruption recovery for weather and places.
+- **7 · Maps** — Add MapLibre, place markers and filters, and a permitted map region that renders after an offline cold launch.
+- **8 · Journey recording** — Implement user-started GPS recording with pause, resume, stop, an ongoing notification, and recovery of saved points.
+- **9 · Travel journal** — Add offline notes and photos with optional location tags and a trip timeline.
+- **10 · Advanced Android** — Add widgets, reminders and deep links, adaptive layouts, accessibility checks, and backup and restore.
+- **11 · Production readiness** — Measure startup and scrolling, add Baseline Profiles and integration coverage, and evaluate crash reporting and feature flags.
+- **12 · Release and documentation** — Set up CI, verify a signed release build, and publish the project documentation, screenshots, and demonstration video.

@@ -1,0 +1,119 @@
+package com.shruti.wanderstow.ui.navigation
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.shruti.wanderstow.R
+import com.shruti.wanderstow.ui.theme.ForestPine
+import com.shruti.wanderstow.ui.theme.Parchment
+import com.shruti.wanderstow.ui.trips.SampleTripSummary
+
+private enum class TopLevelDestination(
+    val route: String,
+    @get:StringRes val label: Int,
+    @get:DrawableRes val icon: Int,
+) {
+    Trips("trips", R.string.nav_trips, R.drawable.ic_nav_trips),
+    Explore("explore", R.string.nav_explore, R.drawable.ic_nav_explore),
+    Journal("journal", R.string.nav_journal, R.drawable.ic_nav_journal),
+    Settings("settings", R.string.nav_settings, R.drawable.ic_nav_settings),
+}
+
+@Composable
+internal fun WanderStowApp() {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+    val tabColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onTertiary,
+        selectedTextColor = Parchment,
+        indicatorColor = MaterialTheme.colorScheme.tertiary,
+        unselectedIconColor = Parchment,
+        unselectedTextColor = Parchment,
+    )
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        bottomBar = {
+            NavigationBar(containerColor = ForestPine, contentColor = Parchment) {
+                TopLevelDestination.entries.forEach { destination ->
+                    NavigationBarItem(
+                        selected = currentDestination?.hierarchy?.any {
+                            it.route == destination.route
+                        } == true,
+                        onClick = {
+                            navController.navigate(destination.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                painter = painterResource(destination.icon),
+                                contentDescription = null,
+                            )
+                        },
+                        label = { Text(stringResource(destination.label)) },
+                        colors = tabColors,
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = TopLevelDestination.Trips.route,
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .fillMaxSize(),
+        ) {
+            TopLevelDestination.entries.forEach { destination ->
+                composable(destination.route) {
+                    if (destination == TopLevelDestination.Trips) {
+                        SampleTripSummary()
+                    } else {
+                        DestinationPlaceholder(destination.label)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DestinationPlaceholder(@StringRes label: Int) {
+    Text(
+        text = stringResource(label),
+        style = MaterialTheme.typography.headlineLarge,
+        modifier = Modifier
+            .padding(horizontal = 24.dp, vertical = 24.dp)
+            .semantics { heading() },
+    )
+}
