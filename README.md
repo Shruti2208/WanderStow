@@ -27,4 +27,6 @@ From the repository root, run the debug build, local unit tests, and Android lin
 
 ## Contributor guidance
 
+The [first architecture decision record](docs/adr/0001-sdk-and-single-module.md) explains the SDK baseline and why the project starts with one Gradle module.
+
 See [AGENTS.md](AGENTS.md) for the working agreement and links to the Android architecture, state management, Compose, and testing guides. The [showcase](docs/index.html) presents the planned experience and the Lake District design mockup.
