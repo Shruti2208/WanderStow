@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +39,7 @@ internal fun TripsRoute(
     onCreateTrip: () -> Unit,
     onEditTrip: (UUID) -> Unit,
     onOpenItinerary: (UUID) -> Unit,
+    onOpenPackingList: (UUID) -> Unit,
     viewModel: TripsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,7 +67,7 @@ internal fun TripsRoute(
                     if (current.activeTrips.isEmpty() && current.archivedTrips.isEmpty()) {
                         SampleTripSummary()
                     } else {
-                        TripLists(current, onEditTrip, onOpenItinerary)
+                        TripLists(current, onEditTrip, onOpenItinerary, onOpenPackingList)
                     }
                 }
             }
@@ -87,6 +89,7 @@ private fun TripLists(
     state: TripsUiState.Content,
     onEditTrip: (UUID) -> Unit,
     onOpenItinerary: (UUID) -> Unit,
+    onOpenPackingList: (UUID) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -101,14 +104,16 @@ private fun TripLists(
                     modifier = Modifier.clickable(onClick = { onEditTrip(trip.id) }),
                 ) { Text(trip.name) }
 
-                val itineraryLabel = stringResource(R.string.trips_open_itinerary_for_trip, trip.name)
-                TextButton(
-                    onClick = { onOpenItinerary(trip.id) },
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.trips_open_itinerary),
-                        modifier = Modifier.clearAndSetSemantics { contentDescription = itineraryLabel },
+                FlowRow(modifier = Modifier.padding(horizontal = 4.dp)) {
+                    TripAction(
+                        R.string.trips_open_itinerary,
+                        stringResource(R.string.trips_open_itinerary_for_trip, trip.name),
+                        onClick = { onOpenItinerary(trip.id) },
+                    )
+                    TripAction(
+                        R.string.trips_open_packing_list,
+                        stringResource(R.string.trips_open_packing_list_for_trip, trip.name),
+                        onClick = { onOpenPackingList(trip.id) },
                     )
                 }
             }
@@ -119,6 +124,16 @@ private fun TripLists(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
             ) { Text(trip.name) }
         }
+    }
+}
+
+@Composable
+private fun TripAction(@StringRes label: Int, accessibilityLabel: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Text(
+            text = stringResource(label),
+            modifier = Modifier.clearAndSetSemantics { contentDescription = accessibilityLabel },
+        )
     }
 }
 

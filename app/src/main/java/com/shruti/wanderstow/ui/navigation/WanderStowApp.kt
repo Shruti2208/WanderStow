@@ -32,6 +32,9 @@ import com.shruti.wanderstow.R
 import com.shruti.wanderstow.ui.itinerary.ITINERARY_ITEM_ID_ARGUMENT
 import com.shruti.wanderstow.ui.itinerary.ItineraryRoute
 import com.shruti.wanderstow.ui.itinerary.form.ItineraryItemFormRoute
+import com.shruti.wanderstow.ui.packing.PACKING_ITEM_ID_ARGUMENT
+import com.shruti.wanderstow.ui.packing.PackingListRoute
+import com.shruti.wanderstow.ui.packing.form.PackingItemFormRoute
 import com.shruti.wanderstow.ui.theme.ForestPine
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
@@ -46,6 +49,11 @@ private const val ITINERARY_PREFIX = "trips/itinerary"
 private const val ITINERARY_ROUTE = "$ITINERARY_PREFIX/{$TRIP_ID_ARGUMENT}"
 private const val ADD_ITINERARY_ITEM_ROUTE = "$ITINERARY_ROUTE/add"
 private const val EDIT_ITINERARY_ITEM_ROUTE = "$ITINERARY_ROUTE/items/{$ITINERARY_ITEM_ID_ARGUMENT}/edit"
+
+private const val PACKING_LIST_PREFIX = "trips/packing"
+private const val PACKING_LIST_ROUTE = "$PACKING_LIST_PREFIX/{$TRIP_ID_ARGUMENT}"
+private const val ADD_PACKING_ITEM_ROUTE = "$PACKING_LIST_ROUTE/add"
+private const val EDIT_PACKING_ITEM_ROUTE = "$PACKING_LIST_ROUTE/items/{$PACKING_ITEM_ID_ARGUMENT}/edit"
 
 private enum class TopLevelDestination(
     val route: String,
@@ -76,7 +84,8 @@ internal fun WanderStowApp() {
         bottomBar = {
             val route = currentDestination?.route
             if (route != CREATE_TRIP_ROUTE && route != EDIT_TRIP_ROUTE &&
-                route != ITINERARY_ROUTE && route != ADD_ITINERARY_ITEM_ROUTE && route != EDIT_ITINERARY_ITEM_ROUTE
+                route != ITINERARY_ROUTE && route != ADD_ITINERARY_ITEM_ROUTE && route != EDIT_ITINERARY_ITEM_ROUTE &&
+                route != PACKING_LIST_ROUTE && route != ADD_PACKING_ITEM_ROUTE && route != EDIT_PACKING_ITEM_ROUTE
             ) {
                 NavigationBar(containerColor = ForestPine, contentColor = Parchment) {
                     TopLevelDestination.entries.forEach { destination ->
@@ -128,6 +137,9 @@ internal fun WanderStowApp() {
                             onOpenItinerary = { tripId ->
                                 navController.navigate("$ITINERARY_PREFIX/$tripId") { launchSingleTop = true }
                             },
+                            onOpenPackingList = { tripId ->
+                                navController.navigate("$PACKING_LIST_PREFIX/$tripId") { launchSingleTop = true }
+                            },
                         )
                     } else {
                         DestinationPlaceholder(destination.label)
@@ -159,6 +171,38 @@ internal fun WanderStowApp() {
                         }
                     },
                 )
+            }
+            composable(
+                route = PACKING_LIST_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) { entry ->
+                val tripId = requireNotNull(entry.arguments?.getString(TRIP_ID_ARGUMENT))
+                PackingListRoute(
+                    onBack = { navController.popBackStack() },
+                    onAddItem = {
+                        navController.navigate("$PACKING_LIST_PREFIX/$tripId/add") { launchSingleTop = true }
+                    },
+                    onEditItem = { itemId ->
+                        navController.navigate("$PACKING_LIST_PREFIX/$tripId/items/$itemId/edit") {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+            composable(
+                route = ADD_PACKING_ITEM_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) {
+                PackingItemFormRoute(onClose = { navController.popBackStack() })
+            }
+            composable(
+                route = EDIT_PACKING_ITEM_ROUTE,
+                arguments = listOf(
+                    navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType },
+                    navArgument(PACKING_ITEM_ID_ARGUMENT) { type = NavType.StringType },
+                ),
+            ) {
+                PackingItemFormRoute(onClose = { navController.popBackStack() })
             }
             composable(
                 route = ADD_ITINERARY_ITEM_ROUTE,

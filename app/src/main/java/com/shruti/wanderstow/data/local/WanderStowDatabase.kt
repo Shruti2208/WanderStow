@@ -5,16 +5,22 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.shruti.wanderstow.itinerary.data.local.ItineraryItemDao
 import com.shruti.wanderstow.itinerary.data.local.ItineraryItemEntity
+import com.shruti.wanderstow.packing.data.local.PackingListItemDao
+import com.shruti.wanderstow.packing.data.local.PackingListItemEntity
 import com.shruti.wanderstow.trips.data.local.TripDao
 import com.shruti.wanderstow.trips.data.local.TripEntity
 
 @Database(
-    entities = [TripEntity::class, ItineraryItemEntity::class],
-    version = 2,
+    entities = [TripEntity::class, ItineraryItemEntity::class, PackingListItemEntity::class],
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+    ],
 )
 internal abstract class WanderStowDatabase : RoomDatabase() {
     abstract fun tripDao(): TripDao
     abstract fun itineraryItemDao(): ItineraryItemDao
+    abstract fun packingListItemDao(): PackingListItemDao
 }

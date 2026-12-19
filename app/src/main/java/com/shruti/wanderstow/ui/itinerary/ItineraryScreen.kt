@@ -23,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -46,10 +44,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.itinerary.ItineraryItem
+import com.shruti.wanderstow.ui.components.TripPageHeader
 import com.shruti.wanderstow.ui.theme.CampfireInk
-import com.shruti.wanderstow.ui.theme.ForestPine
-import com.shruti.wanderstow.ui.theme.Parchment
-import com.shruti.wanderstow.ui.theme.PineShade
 import com.shruti.wanderstow.ui.theme.TrailOrange
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 import java.time.LocalDate
@@ -77,10 +73,16 @@ private fun ItineraryScreen(
     onMoveItemBefore: (LocalDate, UUID, UUID) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        ItineraryHeader(
-            onBack = onBack,
-            onAddItem = onAddItem.takeIf { state is ItineraryUiState.Content },
-        )
+        TripPageHeader(R.string.trip_itinerary, onBack) {
+            if (state is ItineraryUiState.Content) {
+                Button(
+                    onClick = onAddItem,
+                    colors = ButtonDefaults.buttonColors(containerColor = TrailOrange, contentColor = CampfireInk),
+                ) {
+                    Text(stringResource(R.string.itinerary_item_add))
+                }
+            }
+        }
         when (state) {
             ItineraryUiState.Loading -> ItineraryNotice(R.string.itinerary_loading)
             ItineraryUiState.Unavailable -> ItineraryNotice(R.string.itinerary_unavailable)
@@ -98,43 +100,6 @@ private fun ItineraryScreen(
                         onMoveItemBefore = onMoveItemBefore,
                         modifier = Modifier.weight(1f),
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ItineraryHeader(onBack: () -> Unit, onAddItem: (() -> Unit)?) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Brush.horizontalGradient(listOf(ForestPine, PineShade)))
-            .padding(start = 20.dp, end = 20.dp, bottom = 18.dp),
-    ) {
-        TextButton(
-            onClick = onBack,
-            colors = ButtonDefaults.textButtonColors(contentColor = Parchment),
-            contentPadding = PaddingValues(end = 12.dp),
-        ) {
-            Text(stringResource(R.string.itinerary_back))
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.trip_itinerary),
-                style = MaterialTheme.typography.headlineLarge,
-                color = Parchment,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            if (onAddItem != null) {
-                Button(
-                    onClick = onAddItem,
-                    colors = ButtonDefaults.buttonColors(containerColor = TrailOrange, contentColor = CampfireInk),
-                ) {
-                    Text(stringResource(R.string.itinerary_item_add))
                 }
             }
         }

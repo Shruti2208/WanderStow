@@ -102,7 +102,7 @@ class ItineraryNavigationTest {
                     listOf(second.copy(position = 0).toEntity(), first.copy(position = 1).toEntity(), third.toEntity()),
                     runBlocking { database.itineraryItemDao().observeItemsForTrip(trip.id.toString()).first() },
                 )
-                compose.onNodeWithText(context.getString(R.string.itinerary_back)).performClick()
+                compose.onNodeWithText(context.getString(R.string.trip_back_to_trips)).performClick()
                 compose.onNodeWithContentDescription(itineraryAction).performClick()
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(first.title).fetchSemanticsNodes().size == 1
@@ -209,7 +209,7 @@ class ItineraryNavigationTest {
                 assertNull(
                     runBlocking { database.itineraryItemDao().findForTrip(trip.id.toString(), first.id.toString()) },
                 )
-                compose.onNodeWithText(context.getString(R.string.itinerary_back)).performClick()
+                compose.onNodeWithText(context.getString(R.string.trip_back_to_trips)).performClick()
                 compose.onNodeWithContentDescription(itineraryAction).assertIsDisplayed()
                 compose.onNodeWithText(trip.name).performClick()
                 compose.onNodeWithText(context.getString(R.string.edit_trip_title)).assertIsDisplayed()
