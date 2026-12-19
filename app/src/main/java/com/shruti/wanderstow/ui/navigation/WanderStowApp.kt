@@ -22,14 +22,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.ui.theme.ForestPine
 import com.shruti.wanderstow.ui.theme.Parchment
-import com.shruti.wanderstow.ui.trips.SampleTripSummary
+import com.shruti.wanderstow.ui.trips.TripsRoute
+import com.shruti.wanderstow.ui.trips.form.TRIP_ID_ARGUMENT
+import com.shruti.wanderstow.ui.trips.form.TripFormRoute
+
+private const val CREATE_TRIP_ROUTE = "trips/create"
+private const val EDIT_TRIP_PREFIX = "trips/edit"
+private const val EDIT_TRIP_ROUTE = "$EDIT_TRIP_PREFIX/{$TRIP_ID_ARGUMENT}"
 
 private enum class TopLevelDestination(
     val route: String,
@@ -58,30 +66,33 @@ internal fun WanderStowApp() {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            NavigationBar(containerColor = ForestPine, contentColor = Parchment) {
-                TopLevelDestination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        selected = currentDestination?.hierarchy?.any {
-                            it.route == destination.route
-                        } == true,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            val route = currentDestination?.route
+            if (route != CREATE_TRIP_ROUTE && route != EDIT_TRIP_ROUTE) {
+                NavigationBar(containerColor = ForestPine, contentColor = Parchment) {
+                    TopLevelDestination.entries.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentDestination?.hierarchy?.any {
+                                it.route == destination.route
+                            } == true,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(destination.icon),
-                                contentDescription = null,
-                            )
-                        },
-                        label = { Text(stringResource(destination.label)) },
-                        colors = tabColors,
-                    )
+                            },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(destination.icon),
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(stringResource(destination.label)) },
+                            colors = tabColors,
+                        )
+                    }
                 }
             }
         },
@@ -97,11 +108,27 @@ internal fun WanderStowApp() {
             TopLevelDestination.entries.forEach { destination ->
                 composable(destination.route) {
                     if (destination == TopLevelDestination.Trips) {
-                        SampleTripSummary()
+                        TripsRoute(
+                            onCreateTrip = {
+                                navController.navigate(CREATE_TRIP_ROUTE) { launchSingleTop = true }
+                            },
+                            onEditTrip = { tripId ->
+                                navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true }
+                            },
+                        )
                     } else {
                         DestinationPlaceholder(destination.label)
                     }
                 }
+            }
+            composable(CREATE_TRIP_ROUTE) {
+                TripFormRoute(onClose = { navController.popBackStack() })
+            }
+            composable(
+                route = EDIT_TRIP_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) {
+                TripFormRoute(onClose = { navController.popBackStack() })
             }
         }
     }

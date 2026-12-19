@@ -22,9 +22,15 @@ The release demo starts with a prepared trip and a cold launch in airplane mode.
 
 Verified on the Android 16 emulator. The Trips summary displayed in light mode and in dark mode at 150% text size. The debug build, unit test, and lint passed. TalkBack 16.0 announced all four tab names and their selected state on activation. It read each readiness row as one focus stop, including Maps as Not saved, Places as Ready, and Weather as Stale.
 
+## Milestone 3 · Local trip management
+
+- [x] Persist trip details in Room and expose observable Active trips and Archived trips lists through the Hilt-backed repository and ViewModel.
+- [x] Create and edit trips with the shared form, required fields, and date-order validation. Archive a trip from its edit form and preserve its saved details.
+- [x] Verify the full workflow on an Android 16 emulator with airplane mode on, Wi-Fi off, and no active default network. Cold-launched the app after each operation. The created trip reappeared, edits to the name, destination, and dates persisted, and the edited trip stayed in Archived trips after confirmation.
+- [x] Pass the debug build, local unit tests, lint, and all eight Room and ViewModel instrumentation tests. The instrumentation tests also ran in airplane mode.
+
 ## Later milestones
 
-- **3 · Local trip management** — Store trips in Room and verify that creating, editing, and archiving trips works after an offline relaunch.
 - **4 · Trip planning** — Add day-by-day itineraries, reusable packing checklists, and saved places.
 - **5 · API integration** — Add weather, geocoding, and amenity discovery with cached results and explicit stale and error states.
 - **6 · Offline trip packs** — Implement preparation progress, cancellation, retry, and interruption recovery for weather and places.

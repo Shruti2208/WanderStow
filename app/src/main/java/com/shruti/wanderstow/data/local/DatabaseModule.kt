@@ -1,0 +1,23 @@
+package com.shruti.wanderstow.data.local
+
+import android.content.Context
+import androidx.room.Room
+import com.shruti.wanderstow.trips.data.local.TripDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DatabaseModule {
+    @Provides
+    @Singleton
+    fun provideDatabase(@ApplicationContext context: Context): WanderStowDatabase =
+        Room.databaseBuilder(context, WanderStowDatabase::class.java, "wanderstow.db").build()
+
+    @Provides
+    fun provideTripDao(database: WanderStowDatabase): TripDao = database.tripDao()
+}

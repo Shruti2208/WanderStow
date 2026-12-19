@@ -1,5 +1,10 @@
 # Android state management
 
+## Organise screen state files
+
+- Put a screen's immutable UI state in its own `<Screen>UiState.kt` file next to the ViewModel. Keep derived UI flags with the state that owns them. See [TripsUiState](../../../../app/src/main/java/com/shruti/wanderstow/ui/trips/TripsUiState.kt) and [TripFormUiState](../../../../app/src/main/java/com/shruti/wanderstow/ui/trips/form/TripFormUiState.kt).
+- When a screen uses a standalone status enum or sealed type, give it a separate `<Screen>Status.kt` file in the same package. Use the existing state variants directly when they already express the status. See [TripFormStatus](../../../../app/src/main/java/com/shruti/wanderstow/ui/trips/form/TripFormStatus.kt).
+
 ## Choose the owner and lifetime
 
 - Use Compose state for UI details owned by one screen. Use `rememberSaveable` when the interaction should survive recreation, such as a selected itinerary day or search term. Keep navigation arguments and small restorable inputs in `SavedStateHandle` where the ViewModel owns them.

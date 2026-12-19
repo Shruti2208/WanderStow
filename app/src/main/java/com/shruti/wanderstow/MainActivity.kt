@@ -19,6 +19,9 @@ import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.ui.navigation.WanderStowApp
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
