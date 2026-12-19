@@ -16,11 +16,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -34,6 +37,7 @@ import java.util.UUID
 internal fun TripsRoute(
     onCreateTrip: () -> Unit,
     onEditTrip: (UUID) -> Unit,
+    onOpenItinerary: (UUID) -> Unit,
     viewModel: TripsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -61,7 +65,7 @@ internal fun TripsRoute(
                     if (current.activeTrips.isEmpty() && current.archivedTrips.isEmpty()) {
                         SampleTripSummary()
                     } else {
-                        TripLists(current, onEditTrip)
+                        TripLists(current, onEditTrip, onOpenItinerary)
                     }
                 }
             }
@@ -79,21 +83,49 @@ private fun TripStatus(@StringRes message: Int) {
 }
 
 @Composable
-private fun TripLists(state: TripsUiState.Content, onEditTrip: (UUID) -> Unit) {
+private fun TripLists(
+    state: TripsUiState.Content,
+    onEditTrip: (UUID) -> Unit,
+    onOpenItinerary: (UUID) -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        tripSection(R.string.trips_active, state.activeTrips, onEditTrip)
-        tripSection(R.string.trips_archived, state.archivedTrips)
+        tripSection(R.string.trips_active, state.activeTrips) { trip ->
+            Column {
+                ListItem(
+                    supportingContent = { Text(trip.destination) },
+                    trailingContent = { Text(stringResource(R.string.trips_edit_trip)) },
+                    modifier = Modifier.clickable(onClick = { onEditTrip(trip.id) }),
+                ) { Text(trip.name) }
+
+                val itineraryLabel = stringResource(R.string.trips_open_itinerary_for_trip, trip.name)
+                TextButton(
+                    onClick = { onOpenItinerary(trip.id) },
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.trips_open_itinerary),
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = itineraryLabel },
+                    )
+                }
+            }
+        }
+        tripSection(R.string.trips_archived, state.archivedTrips) { trip ->
+            ListItem(
+                supportingContent = { Text(trip.destination) },
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+            ) { Text(trip.name) }
+        }
     }
 }
 
 private fun LazyListScope.tripSection(
     @StringRes title: Int,
     trips: List<Trip>,
-    onEditTrip: ((UUID) -> Unit)? = null,
+    tripContent: @Composable (Trip) -> Unit,
 ) {
     if (trips.isEmpty()) return
 
@@ -105,16 +137,6 @@ private fun LazyListScope.tripSection(
         )
     }
     items(trips, key = { "$title:${it.id}" }) { trip ->
-        ListItem(
-            supportingContent = { Text(trip.destination) },
-            trailingContent = if (onEditTrip != null) {
-                { Text(stringResource(R.string.trips_edit_trip)) }
-            } else null,
-            modifier = if (onEditTrip != null) {
-                Modifier.clickable(onClick = { onEditTrip(trip.id) })
-            } else {
-                Modifier.semantics(mergeDescendants = true) {}
-            },
-        ) { Text(trip.name) }
+        tripContent(trip)
     }
 }

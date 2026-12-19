@@ -12,6 +12,7 @@ import com.shruti.wanderstow.data.local.WanderStowDatabase
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.TripLists
 import com.shruti.wanderstow.trips.data.TripRepositoryImpl
+import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID

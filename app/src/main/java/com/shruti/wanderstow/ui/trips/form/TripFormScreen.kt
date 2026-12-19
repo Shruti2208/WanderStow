@@ -14,16 +14,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.getSelectedDate
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,8 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.ui.components.CalendarDateButton
+import com.shruti.wanderstow.ui.components.CalendarDateDialog
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -180,7 +176,7 @@ private fun TripFormScreen(
                 imeAction = ImeAction.Done,
             ),
         )
-        TripDateButton(
+        CalendarDateButton(
             label = stringResource(R.string.create_trip_start),
             displayDate = state.startDate?.format(dateFormat),
             error = if (state.showValidation && state.startDate == null) {
@@ -189,7 +185,7 @@ private fun TripFormScreen(
             enabled = state.canEdit,
             onClick = { dateField = TripDateField.Start },
         )
-        TripDateButton(
+        CalendarDateButton(
             label = stringResource(R.string.create_trip_end),
             displayDate = state.endDate?.format(dateFormat),
             error = endDateError,
@@ -262,70 +258,11 @@ private fun TripFormScreen(
 
     dateField?.let { field ->
         val isStart = field == TripDateField.Start
-        TripDateDialog(
+        CalendarDateDialog(
             selectedDate = if (isStart) state.startDate else state.endDate,
             referenceDate = if (isStart) null else state.startDate,
             onDateSelected = if (isStart) onStartDateChange else onEndDateChange,
             onDismiss = { dateField = null },
         )
-    }
-}
-
-@Composable
-private fun TripDateButton(
-    label: String,
-    displayDate: String?,
-    error: String?,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
-            Text(
-                if (displayDate == null) label
-                else stringResource(R.string.create_trip_date_value, label, displayDate),
-            )
-        }
-        if (error != null) {
-            Text(
-                text = error,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TripDateDialog(
-    selectedDate: LocalDate?,
-    referenceDate: LocalDate?,
-    onDateSelected: (LocalDate) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val pickerState = rememberDatePickerState(
-        initialSelectedDateMillis = selectedDate?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
-        initialDisplayedMonthMillis = (selectedDate ?: referenceDate)
-            ?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = pickerState.selectedDateMillis != null,
-                onClick = {
-                    pickerState.getSelectedDate()?.let(onDateSelected)
-                    onDismiss()
-                },
-            ) {
-                Text(stringResource(R.string.create_trip_use_date))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.create_trip_cancel)) }
-        },
-    ) {
-        DatePicker(state = pickerState)
     }
 }

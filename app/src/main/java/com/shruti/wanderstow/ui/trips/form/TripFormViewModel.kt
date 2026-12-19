@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.TripRepository
+import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.LocalDate
@@ -14,8 +15,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
-internal const val TRIP_ID_ARGUMENT = "tripId"
 
 @HiltViewModel
 internal class TripFormViewModel @Inject constructor(

@@ -2,6 +2,7 @@ package com.shruti.wanderstow.data.local
 
 import android.content.Context
 import androidx.room.Room
+import com.shruti.wanderstow.itinerary.data.local.ItineraryItemDao
 import com.shruti.wanderstow.trips.data.local.TripDao
 import dagger.Module
 import dagger.Provides
@@ -20,4 +21,8 @@ internal object DatabaseModule {
 
     @Provides
     fun provideTripDao(database: WanderStowDatabase): TripDao = database.tripDao()
+
+    @Provides
+    fun provideItineraryItemDao(database: WanderStowDatabase): ItineraryItemDao =
+        database.itineraryItemDao()
 }

@@ -29,15 +29,23 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.ui.itinerary.ITINERARY_ITEM_ID_ARGUMENT
+import com.shruti.wanderstow.ui.itinerary.ItineraryRoute
+import com.shruti.wanderstow.ui.itinerary.form.ItineraryItemFormRoute
 import com.shruti.wanderstow.ui.theme.ForestPine
 import com.shruti.wanderstow.ui.theme.Parchment
+import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
 import com.shruti.wanderstow.ui.trips.TripsRoute
-import com.shruti.wanderstow.ui.trips.form.TRIP_ID_ARGUMENT
 import com.shruti.wanderstow.ui.trips.form.TripFormRoute
 
 private const val CREATE_TRIP_ROUTE = "trips/create"
 private const val EDIT_TRIP_PREFIX = "trips/edit"
 private const val EDIT_TRIP_ROUTE = "$EDIT_TRIP_PREFIX/{$TRIP_ID_ARGUMENT}"
+
+private const val ITINERARY_PREFIX = "trips/itinerary"
+private const val ITINERARY_ROUTE = "$ITINERARY_PREFIX/{$TRIP_ID_ARGUMENT}"
+private const val ADD_ITINERARY_ITEM_ROUTE = "$ITINERARY_ROUTE/add"
+private const val EDIT_ITINERARY_ITEM_ROUTE = "$ITINERARY_ROUTE/items/{$ITINERARY_ITEM_ID_ARGUMENT}/edit"
 
 private enum class TopLevelDestination(
     val route: String,
@@ -67,7 +75,9 @@ internal fun WanderStowApp() {
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
             val route = currentDestination?.route
-            if (route != CREATE_TRIP_ROUTE && route != EDIT_TRIP_ROUTE) {
+            if (route != CREATE_TRIP_ROUTE && route != EDIT_TRIP_ROUTE &&
+                route != ITINERARY_ROUTE && route != ADD_ITINERARY_ITEM_ROUTE && route != EDIT_ITINERARY_ITEM_ROUTE
+            ) {
                 NavigationBar(containerColor = ForestPine, contentColor = Parchment) {
                     TopLevelDestination.entries.forEach { destination ->
                         NavigationBarItem(
@@ -115,6 +125,9 @@ internal fun WanderStowApp() {
                             onEditTrip = { tripId ->
                                 navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true }
                             },
+                            onOpenItinerary = { tripId ->
+                                navController.navigate("$ITINERARY_PREFIX/$tripId") { launchSingleTop = true }
+                            },
                         )
                     } else {
                         DestinationPlaceholder(destination.label)
@@ -129,6 +142,38 @@ internal fun WanderStowApp() {
                 arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
             ) {
                 TripFormRoute(onClose = { navController.popBackStack() })
+            }
+            composable(
+                route = ITINERARY_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) { entry ->
+                val tripId = requireNotNull(entry.arguments?.getString(TRIP_ID_ARGUMENT))
+                ItineraryRoute(
+                    onBack = { navController.popBackStack() },
+                    onAddItem = {
+                        navController.navigate("$ITINERARY_PREFIX/$tripId/add") { launchSingleTop = true }
+                    },
+                    onEditItem = { itemId ->
+                        navController.navigate("$ITINERARY_PREFIX/$tripId/items/$itemId/edit") {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+            composable(
+                route = ADD_ITINERARY_ITEM_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) {
+                ItineraryItemFormRoute(onClose = { navController.popBackStack() })
+            }
+            composable(
+                route = EDIT_ITINERARY_ITEM_ROUTE,
+                arguments = listOf(
+                    navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType },
+                    navArgument(ITINERARY_ITEM_ID_ARGUMENT) { type = NavType.StringType },
+                ),
+            ) {
+                ItineraryItemFormRoute(onClose = { navController.popBackStack() })
             }
         }
     }
