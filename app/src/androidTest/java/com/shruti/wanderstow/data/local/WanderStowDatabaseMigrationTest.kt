@@ -10,8 +10,12 @@ import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.itinerary.data.local.ItineraryItemEntity
 import com.shruti.wanderstow.itinerary.data.local.toItineraryItem
 import com.shruti.wanderstow.packing.PackingListItem
+import com.shruti.wanderstow.packing.data.local.PackingListItemEntity
 import com.shruti.wanderstow.packing.data.local.toEntity
 import com.shruti.wanderstow.packing.data.local.toPackingListItem
+import com.shruti.wanderstow.places.SavedPlace
+import com.shruti.wanderstow.places.data.local.toEntity
+import com.shruti.wanderstow.places.data.local.toSavedPlace
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.local.TripEntity
 import com.shruti.wanderstow.trips.data.local.toTrip
@@ -44,6 +48,22 @@ class WanderStowDatabaseMigrationTest {
         archivedAt = Instant.parse("2027-07-11T13:30:00.123456789Z"),
     )
 
+    private val firstItineraryItem = ItineraryItem(
+        id = UUID(0, 3),
+        tripId = active.id,
+        date = active.startDate,
+        title = "Set up camp",
+        position = 0,
+        notes = "Collect the campsite key",
+    )
+    private val secondItineraryItem = firstItineraryItem.copy(id = UUID(0, 4), title = "Riverside walk", position = 2, notes = null)
+    private val archivedItineraryItem = firstItineraryItem.copy(
+        id = UUID(0, 5),
+        tripId = archived.id,
+        date = archived.endDate,
+        title = "Pack up",
+    )
+
     @Test
     fun migratingFromVersionOnePreservesActiveAndArchivedTrips() = runBlocking {
         withMigratedDatabase(fromVersion = 1, seed = { seedTrips() }) { database ->
@@ -55,44 +75,57 @@ class WanderStowDatabaseMigrationTest {
 
     @Test
     fun migratingFromVersionTwoPreservesTripsAndItineraryItems() = runBlocking {
-        val first = ItineraryItem(
-            id = UUID(0, 3),
-            tripId = active.id,
-            date = active.startDate,
-            title = "Set up camp",
-            position = 0,
-            notes = "Collect the campsite key",
-        )
-        val second = first.copy(id = UUID(0, 4), title = "Riverside walk", position = 2, notes = null)
-        val archivedItem = first.copy(
-            id = UUID(0, 5),
-            tripId = archived.id,
-            date = archived.endDate,
-            title = "Pack up",
-        )
         withMigratedDatabase(
             fromVersion = 2,
             seed = {
                 seedTrips()
-                seedItineraryItems(listOf(second, archivedItem, first))
+                seedItineraryItems()
             },
         ) { database ->
             assertTripsPreserved(database)
-            val itinerary = database.itineraryItemDao()
-            assertEquals(
-                listOf(first, second),
-                itinerary.observeItemsForTrip(active.id.toString()).first().map(ItineraryItemEntity::toItineraryItem),
-            )
-            assertEquals(
-                listOf(archivedItem),
-                itinerary.observeItemsForTrip(archived.id.toString()).first().map(ItineraryItemEntity::toItineraryItem),
-            )
+            assertItineraryPreserved(database)
 
             val packing = database.packingListItemDao()
             assertTrue(packing.observeItemsForTrip(active.id.toString()).first().isEmpty())
             val packedItem = PackingListItem(UUID(0, 6), active.id, "Water bottle", quantity = 2, isPacked = true)
             packing.insert(packedItem.toEntity())
             assertEquals(packedItem, packing.findForTrip(active.id.toString(), packedItem.id.toString())?.toPackingListItem())
+        }
+    }
+
+    @Test
+    fun migratingFromVersionThreePreservesTripsItineraryAndPackingItems() = runBlocking {
+        val packed = PackingListItem(UUID(0, 7), active.id, "Headlamp", quantity = 2, isPacked = true)
+        val unpacked = PackingListItem(UUID(0, 8), active.id, "Tent")
+        val archivedPacking = PackingListItem(UUID(0, 9), archived.id, "Water bottle", quantity = 3)
+        withMigratedDatabase(
+            fromVersion = 3,
+            seed = {
+                seedTrips()
+                seedItineraryItems()
+                seedPackingItems(listOf(unpacked, archivedPacking, packed))
+            },
+        ) { database ->
+            assertTripsPreserved(database)
+            assertItineraryPreserved(database)
+            val packing = database.packingListItemDao()
+            assertEquals(
+                listOf(packed, unpacked),
+                packing.observeItemsForTrip(active.id.toString()).first().map(PackingListItemEntity::toPackingListItem),
+            )
+            assertEquals(
+                listOf(archivedPacking),
+                packing.observeItemsForTrip(archived.id.toString()).first().map(PackingListItemEntity::toPackingListItem),
+            )
+
+            val places = database.savedPlaceDao()
+            assertTrue(places.observePlacesForTrip(active.id.toString()).first().isEmpty())
+            val savedPlace = SavedPlace(UUID(0, 10), active.id, "Grasmere", latitude = 54.46051, longitude = -3.02217)
+            places.insert(savedPlace.toEntity())
+            assertEquals(
+                savedPlace,
+                places.findForTrip(active.id.toString(), savedPlace.id.toString())?.toSavedPlace(),
+            )
         }
     }
 
@@ -112,7 +145,7 @@ class WanderStowDatabaseMigrationTest {
             // Opening through the app's Room database exercises migration registration and validation.
             val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, name).build()
             try {
-                assertEquals(3, database.openHelper.readableDatabase.version)
+                assertEquals(4, database.openHelper.readableDatabase.version)
                 verify(database)
             } finally {
                 database.close()
@@ -126,6 +159,18 @@ class WanderStowDatabaseMigrationTest {
         val trips = database.tripDao()
         assertEquals(listOf(active), trips.observeActiveTrips().first().map(TripEntity::toTrip))
         assertEquals(listOf(archived), trips.observeArchivedTrips().first().map(TripEntity::toTrip))
+    }
+
+    private suspend fun assertItineraryPreserved(database: WanderStowDatabase) {
+        val itinerary = database.itineraryItemDao()
+        assertEquals(
+            listOf(firstItineraryItem, secondItineraryItem),
+            itinerary.observeItemsForTrip(active.id.toString()).first().map(ItineraryItemEntity::toItineraryItem),
+        )
+        assertEquals(
+            listOf(archivedItineraryItem),
+            itinerary.observeItemsForTrip(archived.id.toString()).first().map(ItineraryItemEntity::toItineraryItem),
+        )
     }
 
     private fun SQLiteDatabase.seedTrips() {
@@ -146,8 +191,8 @@ class WanderStowDatabaseMigrationTest {
         }
     }
 
-    private fun SQLiteDatabase.seedItineraryItems(items: List<ItineraryItem>) {
-        for (item in items) {
+    private fun SQLiteDatabase.seedItineraryItems() {
+        for (item in listOf(secondItineraryItem, archivedItineraryItem, firstItineraryItem)) {
             insertOrThrow(
                 "itinerary_items",
                 null,
@@ -158,6 +203,22 @@ class WanderStowDatabaseMigrationTest {
                     "title" to item.title,
                     "position" to item.position,
                     "notes" to item.notes,
+                ),
+            )
+        }
+    }
+
+    private fun SQLiteDatabase.seedPackingItems(items: List<PackingListItem>) {
+        for (item in items) {
+            insertOrThrow(
+                "packing_list_items",
+                null,
+                contentValuesOf(
+                    "id" to item.id.toString(),
+                    "trip_id" to item.tripId.toString(),
+                    "name" to item.name,
+                    "quantity" to item.quantity,
+                    "is_packed" to item.isPacked,
                 ),
             )
         }

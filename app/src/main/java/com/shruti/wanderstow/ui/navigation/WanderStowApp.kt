@@ -35,6 +35,9 @@ import com.shruti.wanderstow.ui.itinerary.form.ItineraryItemFormRoute
 import com.shruti.wanderstow.ui.packing.PACKING_ITEM_ID_ARGUMENT
 import com.shruti.wanderstow.ui.packing.PackingListRoute
 import com.shruti.wanderstow.ui.packing.form.PackingItemFormRoute
+import com.shruti.wanderstow.ui.places.SAVED_PLACE_ID_ARGUMENT
+import com.shruti.wanderstow.ui.places.SavedPlacesRoute
+import com.shruti.wanderstow.ui.places.form.SavedPlaceFormRoute
 import com.shruti.wanderstow.ui.theme.ForestPine
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
@@ -54,6 +57,11 @@ private const val PACKING_LIST_PREFIX = "trips/packing"
 private const val PACKING_LIST_ROUTE = "$PACKING_LIST_PREFIX/{$TRIP_ID_ARGUMENT}"
 private const val ADD_PACKING_ITEM_ROUTE = "$PACKING_LIST_ROUTE/add"
 private const val EDIT_PACKING_ITEM_ROUTE = "$PACKING_LIST_ROUTE/items/{$PACKING_ITEM_ID_ARGUMENT}/edit"
+
+private const val SAVED_PLACES_PREFIX = "trips/places"
+private const val SAVED_PLACES_ROUTE = "$SAVED_PLACES_PREFIX/{$TRIP_ID_ARGUMENT}"
+private const val ADD_SAVED_PLACE_ROUTE = "$SAVED_PLACES_ROUTE/add"
+private const val EDIT_SAVED_PLACE_ROUTE = "$SAVED_PLACES_ROUTE/items/{$SAVED_PLACE_ID_ARGUMENT}/edit"
 
 private enum class TopLevelDestination(
     val route: String,
@@ -85,7 +93,8 @@ internal fun WanderStowApp() {
             val route = currentDestination?.route
             if (route != CREATE_TRIP_ROUTE && route != EDIT_TRIP_ROUTE &&
                 route != ITINERARY_ROUTE && route != ADD_ITINERARY_ITEM_ROUTE && route != EDIT_ITINERARY_ITEM_ROUTE &&
-                route != PACKING_LIST_ROUTE && route != ADD_PACKING_ITEM_ROUTE && route != EDIT_PACKING_ITEM_ROUTE
+                route != PACKING_LIST_ROUTE && route != ADD_PACKING_ITEM_ROUTE && route != EDIT_PACKING_ITEM_ROUTE &&
+                route != SAVED_PLACES_ROUTE && route != ADD_SAVED_PLACE_ROUTE && route != EDIT_SAVED_PLACE_ROUTE
             ) {
                 NavigationBar(containerColor = ForestPine, contentColor = Parchment) {
                     TopLevelDestination.entries.forEach { destination ->
@@ -140,6 +149,9 @@ internal fun WanderStowApp() {
                             onOpenPackingList = { tripId ->
                                 navController.navigate("$PACKING_LIST_PREFIX/$tripId") { launchSingleTop = true }
                             },
+                            onOpenSavedPlaces = { tripId ->
+                                navController.navigate("$SAVED_PLACES_PREFIX/$tripId") { launchSingleTop = true }
+                            },
                         )
                     } else {
                         DestinationPlaceholder(destination.label)
@@ -171,6 +183,38 @@ internal fun WanderStowApp() {
                         }
                     },
                 )
+            }
+            composable(
+                route = SAVED_PLACES_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) { entry ->
+                val tripId = requireNotNull(entry.arguments?.getString(TRIP_ID_ARGUMENT))
+                SavedPlacesRoute(
+                    onBack = { navController.popBackStack() },
+                    onAddPlace = {
+                        navController.navigate("$SAVED_PLACES_PREFIX/$tripId/add") { launchSingleTop = true }
+                    },
+                    onEditPlace = { placeId ->
+                        navController.navigate("$SAVED_PLACES_PREFIX/$tripId/items/$placeId/edit") {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+            composable(
+                route = ADD_SAVED_PLACE_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) {
+                SavedPlaceFormRoute(onClose = { navController.popBackStack() })
+            }
+            composable(
+                route = EDIT_SAVED_PLACE_ROUTE,
+                arguments = listOf(
+                    navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType },
+                    navArgument(SAVED_PLACE_ID_ARGUMENT) { type = NavType.StringType },
+                ),
+            ) {
+                SavedPlaceFormRoute(onClose = { navController.popBackStack() })
             }
             composable(
                 route = PACKING_LIST_ROUTE,

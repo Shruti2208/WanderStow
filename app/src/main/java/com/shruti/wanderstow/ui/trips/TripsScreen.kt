@@ -40,6 +40,7 @@ internal fun TripsRoute(
     onEditTrip: (UUID) -> Unit,
     onOpenItinerary: (UUID) -> Unit,
     onOpenPackingList: (UUID) -> Unit,
+    onOpenSavedPlaces: (UUID) -> Unit,
     viewModel: TripsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -67,7 +68,7 @@ internal fun TripsRoute(
                     if (current.activeTrips.isEmpty() && current.archivedTrips.isEmpty()) {
                         SampleTripSummary()
                     } else {
-                        TripLists(current, onEditTrip, onOpenItinerary, onOpenPackingList)
+                        TripLists(current, onEditTrip, onOpenItinerary, onOpenPackingList, onOpenSavedPlaces)
                     }
                 }
             }
@@ -90,6 +91,7 @@ private fun TripLists(
     onEditTrip: (UUID) -> Unit,
     onOpenItinerary: (UUID) -> Unit,
     onOpenPackingList: (UUID) -> Unit,
+    onOpenSavedPlaces: (UUID) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -114,6 +116,11 @@ private fun TripLists(
                         R.string.trips_open_packing_list,
                         stringResource(R.string.trips_open_packing_list_for_trip, trip.name),
                         onClick = { onOpenPackingList(trip.id) },
+                    )
+                    TripAction(
+                        R.string.saved_places_title,
+                        stringResource(R.string.trips_open_saved_places_for_trip, trip.name),
+                        onClick = { onOpenSavedPlaces(trip.id) },
                     )
                 }
             }
