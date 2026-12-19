@@ -33,6 +33,15 @@ import com.shruti.wanderstow.ui.theme.PineShade
 internal fun TripPageHeader(
     @StringRes title: Int,
     onBack: () -> Unit,
+    @StringRes backLabel: Int = R.string.trip_back_to_trips,
+    action: @Composable () -> Unit = {},
+) = TripPageHeader(stringResource(title), onBack, backLabel, action)
+
+@Composable
+internal fun TripPageHeader(
+    title: String,
+    onBack: () -> Unit,
+    @StringRes backLabel: Int = R.string.trip_back_to_trips,
     action: @Composable () -> Unit = {},
 ) {
     Column(
@@ -57,7 +66,7 @@ internal fun TripPageHeader(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Text(stringResource(R.string.trip_back_to_trips))
+                Text(stringResource(backLabel))
             }
         }
         Row(
@@ -65,7 +74,7 @@ internal fun TripPageHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(title),
+                text = title,
                 style = MaterialTheme.typography.headlineLarge,
                 color = Parchment,
                 modifier = Modifier.weight(1f).semantics { heading() },

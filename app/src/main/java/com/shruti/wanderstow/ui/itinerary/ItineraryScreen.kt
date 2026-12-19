@@ -58,10 +58,11 @@ internal fun ItineraryRoute(
     onBack: () -> Unit,
     onAddItem: () -> Unit,
     onEditItem: (UUID) -> Unit,
+    @StringRes backLabel: Int = R.string.trip_back_to_trips,
     viewModel: ItineraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ItineraryScreen(state, onBack, onAddItem, onEditItem, viewModel::moveItemBefore)
+    ItineraryScreen(state, onBack, onAddItem, onEditItem, viewModel::moveItemBefore, backLabel)
 }
 
 @Composable
@@ -71,9 +72,10 @@ private fun ItineraryScreen(
     onAddItem: () -> Unit,
     onEditItem: (UUID) -> Unit,
     onMoveItemBefore: (LocalDate, UUID, UUID) -> Unit,
+    @StringRes backLabel: Int = R.string.trip_back_to_trips,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TripPageHeader(R.string.trip_itinerary, onBack) {
+        TripPageHeader(R.string.trip_itinerary, onBack, backLabel) {
             if (state is ItineraryUiState.Content) {
                 Button(
                     onClick = onAddItem,

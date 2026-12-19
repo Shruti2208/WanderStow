@@ -41,10 +41,11 @@ internal fun SavedPlacesRoute(
     onBack: () -> Unit,
     onAddPlace: () -> Unit,
     onEditPlace: (UUID) -> Unit,
+    @StringRes backLabel: Int = R.string.trip_back_to_trips,
     viewModel: SavedPlacesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SavedPlacesScreen(state, onBack, onAddPlace, onEditPlace)
+    SavedPlacesScreen(state, onBack, onAddPlace, onEditPlace, backLabel)
 }
 
 @Composable
@@ -53,9 +54,10 @@ private fun SavedPlacesScreen(
     onBack: () -> Unit,
     onAddPlace: () -> Unit,
     onEditPlace: (UUID) -> Unit,
+    @StringRes backLabel: Int = R.string.trip_back_to_trips,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TripPageHeader(R.string.saved_places_title, onBack) {
+        TripPageHeader(R.string.saved_places_title, onBack, backLabel) {
             if (state is SavedPlacesUiState.Content) {
                 Button(
                     onClick = onAddPlace,

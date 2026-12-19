@@ -29,9 +29,20 @@ Verified on the Android 16 emulator. The Trips summary displayed in light mode a
 - [x] Verify the full workflow on an Android 16 emulator with airplane mode on, Wi-Fi off, and no active default network. Cold-launched the app after each operation. The created trip reappeared, edits to the name, destination, and dates persisted, and the edited trip stayed in Archived trips after confirmation.
 - [x] Pass the debug build, local unit tests, lint, and all eight Room and ViewModel instrumentation tests. The instrumentation tests also ran in airplane mode.
 
+## Milestone 4 · Local trip planning
+
+- [x] Add, edit, delete, and reorder itinerary items within a date on an active trip.
+- [x] Add, edit, delete, and mark packing items packed or unpacked on a per-trip checklist.
+- [x] Add, edit, and delete saved places with validated coordinates.
+- [x] Bring the trip dates, itinerary preview, packing progress, and saved places together in **Trip overview**.
+- [x] Verify Room upgrades from versions 1, 2, and 3 preserve existing trip data.
+
+Verified on the Android 16 emulator with airplane mode on, Wi-Fi and mobile data off, and no active default network. After a force-stop and cold launch, **Trip overview** showed both saved itinerary days in order, **1 of 2 packed**, and the saved place. Opening Saved places from the overview displayed the same place and its coordinates. The debug build, unit tests, lint, and all 38 emulator regression tests passed before the separate offline check.
+
+Reusable packing checklist templates remain a follow-up.
+
 ## Later milestones
 
-- **4 · Trip planning** — Add day-by-day itineraries, reusable packing checklists, and saved places.
 - **5 · API integration** — Add weather, geocoding, and amenity discovery with cached results and explicit stale and error states.
 - **6 · Offline trip packs** — Implement preparation progress, cancellation, retry, and interruption recovery for weather and places.
 - **7 · Maps** — Add MapLibre, place markers and filters, and a permitted map region that renders after an offline cold launch.

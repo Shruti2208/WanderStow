@@ -46,10 +46,11 @@ internal fun PackingListRoute(
     onBack: () -> Unit,
     onAddItem: () -> Unit,
     onEditItem: (UUID) -> Unit,
+    @StringRes backLabel: Int = R.string.trip_back_to_trips,
     viewModel: PackingListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    PackingListScreen(state, onBack, onAddItem, onEditItem, viewModel::setPacked)
+    PackingListScreen(state, onBack, onAddItem, onEditItem, viewModel::setPacked, backLabel)
 }
 
 @Composable
@@ -59,9 +60,10 @@ private fun PackingListScreen(
     onAddItem: () -> Unit,
     onEditItem: (UUID) -> Unit,
     onSetPacked: (UUID, Boolean) -> Unit,
+    @StringRes backLabel: Int = R.string.trip_back_to_trips,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TripPageHeader(R.string.packing_list_title, onBack) {
+        TripPageHeader(R.string.packing_list_title, onBack, backLabel) {
             if (state is PackingListUiState.Content) {
                 Button(
                     onClick = onAddItem,

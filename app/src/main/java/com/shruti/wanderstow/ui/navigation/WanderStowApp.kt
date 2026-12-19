@@ -43,10 +43,13 @@ import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
 import com.shruti.wanderstow.ui.trips.TripsRoute
 import com.shruti.wanderstow.ui.trips.form.TripFormRoute
+import com.shruti.wanderstow.ui.trips.overview.TripOverviewRoute
 
 private const val CREATE_TRIP_ROUTE = "trips/create"
 private const val EDIT_TRIP_PREFIX = "trips/edit"
 private const val EDIT_TRIP_ROUTE = "$EDIT_TRIP_PREFIX/{$TRIP_ID_ARGUMENT}"
+private const val TRIP_OVERVIEW_PREFIX = "trips/overview"
+private const val TRIP_OVERVIEW_ROUTE = "$TRIP_OVERVIEW_PREFIX/{$TRIP_ID_ARGUMENT}"
 
 private const val ITINERARY_PREFIX = "trips/itinerary"
 private const val ITINERARY_ROUTE = "$ITINERARY_PREFIX/{$TRIP_ID_ARGUMENT}"
@@ -91,11 +94,7 @@ internal fun WanderStowApp() {
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
             val route = currentDestination?.route
-            if (route != CREATE_TRIP_ROUTE && route != EDIT_TRIP_ROUTE &&
-                route != ITINERARY_ROUTE && route != ADD_ITINERARY_ITEM_ROUTE && route != EDIT_ITINERARY_ITEM_ROUTE &&
-                route != PACKING_LIST_ROUTE && route != ADD_PACKING_ITEM_ROUTE && route != EDIT_PACKING_ITEM_ROUTE &&
-                route != SAVED_PLACES_ROUTE && route != ADD_SAVED_PLACE_ROUTE && route != EDIT_SAVED_PLACE_ROUTE
-            ) {
+            if (route == null || TopLevelDestination.entries.any { it.route == route }) {
                 NavigationBar(containerColor = ForestPine, contentColor = Parchment) {
                     TopLevelDestination.entries.forEach { destination ->
                         NavigationBarItem(
@@ -143,6 +142,9 @@ internal fun WanderStowApp() {
                             onEditTrip = { tripId ->
                                 navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true }
                             },
+                            onOpenOverview = { tripId ->
+                                navController.navigate("$TRIP_OVERVIEW_PREFIX/$tripId") { launchSingleTop = true }
+                            },
                             onOpenItinerary = { tripId ->
                                 navController.navigate("$ITINERARY_PREFIX/$tripId") { launchSingleTop = true }
                             },
@@ -168,12 +170,36 @@ internal fun WanderStowApp() {
                 TripFormRoute(onClose = { navController.popBackStack() })
             }
             composable(
+                route = TRIP_OVERVIEW_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) { entry ->
+                val tripId = requireNotNull(entry.arguments?.getString(TRIP_ID_ARGUMENT))
+                TripOverviewRoute(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true } },
+                    onOpenItinerary = {
+                        navController.navigate("$ITINERARY_PREFIX/$tripId") { launchSingleTop = true }
+                    },
+                    onOpenPacking = {
+                        navController.navigate("$PACKING_LIST_PREFIX/$tripId") { launchSingleTop = true }
+                    },
+                    onOpenPlaces = {
+                        navController.navigate("$SAVED_PLACES_PREFIX/$tripId") { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(
                 route = ITINERARY_ROUTE,
                 arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
             ) { entry ->
                 val tripId = requireNotNull(entry.arguments?.getString(TRIP_ID_ARGUMENT))
                 ItineraryRoute(
                     onBack = { navController.popBackStack() },
+                    backLabel = if (navController.previousBackStackEntry?.destination?.route == TRIP_OVERVIEW_ROUTE) {
+                        R.string.trip_back_to_overview
+                    } else {
+                        R.string.trip_back_to_trips
+                    },
                     onAddItem = {
                         navController.navigate("$ITINERARY_PREFIX/$tripId/add") { launchSingleTop = true }
                     },
@@ -191,6 +217,11 @@ internal fun WanderStowApp() {
                 val tripId = requireNotNull(entry.arguments?.getString(TRIP_ID_ARGUMENT))
                 SavedPlacesRoute(
                     onBack = { navController.popBackStack() },
+                    backLabel = if (navController.previousBackStackEntry?.destination?.route == TRIP_OVERVIEW_ROUTE) {
+                        R.string.trip_back_to_overview
+                    } else {
+                        R.string.trip_back_to_trips
+                    },
                     onAddPlace = {
                         navController.navigate("$SAVED_PLACES_PREFIX/$tripId/add") { launchSingleTop = true }
                     },
@@ -223,6 +254,11 @@ internal fun WanderStowApp() {
                 val tripId = requireNotNull(entry.arguments?.getString(TRIP_ID_ARGUMENT))
                 PackingListRoute(
                     onBack = { navController.popBackStack() },
+                    backLabel = if (navController.previousBackStackEntry?.destination?.route == TRIP_OVERVIEW_ROUTE) {
+                        R.string.trip_back_to_overview
+                    } else {
+                        R.string.trip_back_to_trips
+                    },
                     onAddItem = {
                         navController.navigate("$PACKING_LIST_PREFIX/$tripId/add") { launchSingleTop = true }
                     },

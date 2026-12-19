@@ -38,6 +38,7 @@ import java.util.UUID
 internal fun TripsRoute(
     onCreateTrip: () -> Unit,
     onEditTrip: (UUID) -> Unit,
+    onOpenOverview: (UUID) -> Unit,
     onOpenItinerary: (UUID) -> Unit,
     onOpenPackingList: (UUID) -> Unit,
     onOpenSavedPlaces: (UUID) -> Unit,
@@ -68,7 +69,9 @@ internal fun TripsRoute(
                     if (current.activeTrips.isEmpty() && current.archivedTrips.isEmpty()) {
                         SampleTripSummary()
                     } else {
-                        TripLists(current, onEditTrip, onOpenItinerary, onOpenPackingList, onOpenSavedPlaces)
+                        TripLists(
+                            current, onEditTrip, onOpenOverview, onOpenItinerary, onOpenPackingList, onOpenSavedPlaces,
+                        )
                     }
                 }
             }
@@ -89,6 +92,7 @@ private fun TripStatus(@StringRes message: Int) {
 private fun TripLists(
     state: TripsUiState.Content,
     onEditTrip: (UUID) -> Unit,
+    onOpenOverview: (UUID) -> Unit,
     onOpenItinerary: (UUID) -> Unit,
     onOpenPackingList: (UUID) -> Unit,
     onOpenSavedPlaces: (UUID) -> Unit,
@@ -107,6 +111,11 @@ private fun TripLists(
                 ) { Text(trip.name) }
 
                 FlowRow(modifier = Modifier.padding(horizontal = 4.dp)) {
+                    TripAction(
+                        R.string.trip_overview_title,
+                        stringResource(R.string.trips_open_overview_for_trip, trip.name),
+                        onClick = { onOpenOverview(trip.id) },
+                    )
                     TripAction(
                         R.string.trips_open_itinerary,
                         stringResource(R.string.trips_open_itinerary_for_trip, trip.name),

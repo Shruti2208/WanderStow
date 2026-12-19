@@ -22,6 +22,12 @@
     <string name="trips_open_itinerary">View itinerary</string>
     <string name="trips_open_itinerary_for_trip">View itinerary for %1$s</string>
     <string name="trip_back_to_trips">Back to trips</string>
+    <string name="trip_back_to_overview">Back to overview</string>
+    <string name="trip_overview_title">Trip overview</string>
+    <string name="trips_open_overview_for_trip">Open overview for %1$s</string>
+    <string name="trip_overview_unavailable">This trip is unavailable.</string>
+    <string name="trip_overview_dates">%1$s – %2$s</string>
+    <string name="trip_overview_packed_count">%1$d of %2$d packed</string>
     <string name="trips_open_packing_list">Packing list</string>
     <string name="trips_open_packing_list_for_trip">View packing list for %1$s</string>
     <string name="trips_open_saved_places_for_trip">View saved places for %1$s</string>

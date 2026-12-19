@@ -1,0 +1,109 @@
+package com.shruti.wanderstow.ui.trips.overview
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.room.Room
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.shruti.wanderstow.MainActivity
+import com.shruti.wanderstow.R
+import com.shruti.wanderstow.data.local.WanderStowDatabase
+import com.shruti.wanderstow.itinerary.ItineraryItem
+import com.shruti.wanderstow.itinerary.data.local.toEntity
+import com.shruti.wanderstow.packing.PackingListItem
+import com.shruti.wanderstow.packing.data.local.toEntity
+import com.shruti.wanderstow.places.SavedPlace
+import com.shruti.wanderstow.places.data.local.toEntity
+import com.shruti.wanderstow.trips.Trip
+import com.shruti.wanderstow.trips.data.local.toEntity
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class TripOverviewNavigationTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    @Test
+    fun opensLiveTripOverviewAndRefreshesPackingProgress() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val date = LocalDate.of(1900, 7, 15)
+        val trip = Trip(UUID.randomUUID(), "Overview fixture", "Grasmere", date, date.plusDays(1))
+        val itinerary = ItineraryItem(UUID.randomUUID(), trip.id, date, "Riverside walk", 0)
+        val packing = PackingListItem(UUID.randomUUID(), trip.id, "Headlamp")
+        val place = SavedPlace(UUID.randomUUID(), trip.id, "Grasmere village", 54.46051, -3.02217)
+        val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, "wanderstow.db").build()
+        val action = context.getString(R.string.trips_open_overview_for_trip, trip.name)
+        val back = context.getString(R.string.trip_back_to_overview)
+
+        try {
+            runBlocking {
+                database.tripDao().insert(trip.toEntity())
+                database.itineraryItemDao().insert(itinerary.toEntity())
+                database.packingListItemDao().insert(packing.toEntity())
+                database.savedPlaceDao().insert(place.toEntity())
+            }
+
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithContentDescription(action).fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithContentDescription(action).performClick()
+                val initialProgress = context.getString(R.string.trip_overview_packed_count, 0, 1)
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithText(initialProgress).fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithText(trip.name).assertIsDisplayed()
+                compose.onNodeWithText(trip.destination).assertIsDisplayed()
+                compose.onNodeWithText(itinerary.title).assertIsDisplayed()
+                compose.onNodeWithText(place.name).performScrollTo().assertIsDisplayed()
+
+                compose.onNodeWithText(context.getString(R.string.trip_itinerary)).performScrollTo().performClick()
+                compose.onNodeWithText(back).performClick()
+                compose.onNodeWithText(context.getString(R.string.saved_places_title)).performScrollTo().performClick()
+                compose.onNodeWithText(back).performClick()
+
+                compose.onNodeWithText(context.getString(R.string.packing_list_title)).performScrollTo().performClick()
+                val packAction = context.getString(R.string.packing_mark_packed, packing.name)
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithContentDescription(packAction).fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithContentDescription(packAction).performClick()
+                val unpackAction = context.getString(R.string.packing_mark_not_packed, packing.name)
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithContentDescription(unpackAction).fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithText(back).performClick()
+                val updatedProgress = context.getString(R.string.trip_overview_packed_count, 1, 1)
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithText(updatedProgress).fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithText(updatedProgress).performScrollTo().assertIsDisplayed()
+            }
+        } finally {
+            try {
+                database.runInTransaction {
+                    val sql = database.openHelper.writableDatabase
+                    val id = arrayOf(trip.id.toString())
+                    sql.execSQL("DELETE FROM itinerary_items WHERE trip_id = ?", id)
+                    sql.execSQL("DELETE FROM packing_list_items WHERE trip_id = ?", id)
+                    sql.execSQL("DELETE FROM saved_places WHERE trip_id = ?", id)
+                    sql.execSQL("DELETE FROM trips WHERE id = ?", id)
+                }
+            } finally {
+                database.close()
+            }
+        }
+    }
+}
