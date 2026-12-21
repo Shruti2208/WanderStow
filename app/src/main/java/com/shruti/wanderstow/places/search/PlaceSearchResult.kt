@@ -5,4 +5,5 @@ internal data class PlaceSearchResult(
     val address: String?,
     val latitude: Double,
     val longitude: Double,
+    val countryCode: String? = null,
 )

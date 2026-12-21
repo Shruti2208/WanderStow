@@ -1,6 +1,7 @@
 package com.shruti.wanderstow.ui.trips.overview
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -17,6 +18,7 @@ import com.shruti.wanderstow.R
 import com.shruti.wanderstow.data.local.WanderStowDatabase
 import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.itinerary.data.local.toEntity
+import com.shruti.wanderstow.offline.data.local.PlacesPackEntity
 import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.packing.data.local.toEntity
 import com.shruti.wanderstow.places.SavedPlace
@@ -24,6 +26,7 @@ import com.shruti.wanderstow.places.data.local.toEntity
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.local.toEntity
 import com.shruti.wanderstow.weather.data.local.ForecastEntity
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -54,6 +57,10 @@ class TripOverviewNavigationTest {
                 database.itineraryItemDao().insert(itinerary.toEntity())
                 database.packingListItemDao().insert(packing.toEntity())
                 database.savedPlaceDao().insert(place.toEntity())
+                database.placesPackDao().replace(
+                    PlacesPackEntity(trip.id.toString(), trip.destination, Instant.now().toEpochMilli()),
+                    emptyList(),
+                )
                 database.forecastDao().replace(
                     trip.id.toString(),
                     listOf(ForecastEntity(
@@ -115,6 +122,12 @@ class TripOverviewNavigationTest {
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(temperature).fetchSemanticsNodes().size == 1
                 }
+                val weather = hasText(context.getString(R.string.trip_weather)) and
+                    hasText(context.getString(R.string.trip_status_stale))
+                val places = hasText(context.getString(R.string.trip_places)) and
+                    hasText(context.getString(R.string.trip_status_ready))
+                compose.onNode(weather).performScrollTo().assertIsDisplayed()
+                compose.onNode(places).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText(temperature).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText(context.getString(R.string.trip_weather_stale))
                     .performScrollTo().assertIsDisplayed()

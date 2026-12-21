@@ -4,6 +4,8 @@ import com.shruti.wanderstow.places.search.PlaceSearchResult
 
 internal interface AmenityDiscovery {
     suspend fun findNear(destination: PlaceSearchResult): List<NearbyAmenity>
+
+    suspend fun findForTripPack(destination: PlaceSearchResult): List<NearbyAmenity> = findNear(destination)
 }
 
 internal data class NearbyAmenity(

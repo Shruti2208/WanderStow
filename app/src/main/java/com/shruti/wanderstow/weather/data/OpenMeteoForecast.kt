@@ -33,25 +33,32 @@ internal class OpenMeteoForecast @Inject constructor() {
         }
     }
 
-    private fun parseDailyForecast(daily: JSONObject): List<DailyForecast> {
+    internal fun parseDailyForecast(daily: JSONObject): List<DailyForecast> {
         val dates = daily.getJSONArray("time")
         val highs = daily.getJSONArray("temperature_2m_max")
         val lows = daily.getJSONArray("temperature_2m_min")
         val chances = daily.getJSONArray("precipitation_probability_max")
 
-        return List(dates.length()) { index ->
-            val high = highs.getDouble(index)
-            val low = lows.getDouble(index)
-            require(high.isFinite() && low.isFinite() && high >= low)
-            DailyForecast(
-                date = LocalDate.parse(dates.getString(index)),
-                highCelsius = high,
-                lowCelsius = low,
-                // Some days and locations have temperatures but no probability estimate.
-                precipitationChance = chances.optInt(index, -1).takeIf { it in 0..100 },
-            )
-        }.also { days ->
-            require(days.isNotEmpty() && days.zipWithNext().all { (first, second) -> first.date < second.date })
+        require(highs.length() == dates.length() && lows.length() == dates.length())
+        val days = buildList {
+            for (index in 0 until dates.length()) {
+                // The provider can omit temperatures for individual days at the edge of its forecast window.
+                if (highs.isNull(index) || lows.isNull(index)) continue
+                val high = highs.getDouble(index)
+                val low = lows.getDouble(index)
+                require(high.isFinite() && low.isFinite() && high >= low)
+                add(
+                    DailyForecast(
+                        date = LocalDate.parse(dates.getString(index)),
+                        highCelsius = high,
+                        lowCelsius = low,
+                        // Some days and locations have temperatures but no probability estimate.
+                        precipitationChance = chances.optInt(index, -1).takeIf { it in 0..100 },
+                    ),
+                )
+            }
         }
+        require(days.isNotEmpty() && days.zipWithNext().all { (first, second) -> first.date < second.date })
+        return days
     }
 }

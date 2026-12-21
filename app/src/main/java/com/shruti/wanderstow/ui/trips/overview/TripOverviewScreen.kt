@@ -42,6 +42,7 @@ import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
 import com.shruti.wanderstow.ui.theme.CampfireInk
 import com.shruti.wanderstow.ui.theme.TrailOrange
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
+import com.shruti.wanderstow.weather.TripWeatherStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -57,7 +58,10 @@ internal fun TripOverviewRoute(
     viewModel: TripOverviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TripOverviewScreen(state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, viewModel::refreshWeather)
+    TripOverviewScreen(
+        state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces,
+        viewModel::refreshWeather, viewModel::prepareTrip, viewModel::cancelPreparation,
+    )
 }
 
 @Composable
@@ -69,6 +73,8 @@ private fun TripOverviewScreen(
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
     onRefreshWeather: () -> Unit,
+    onPrepareTrip: () -> Unit,
+    onCancelPreparation: () -> Unit,
 ) {
     val content = state as? TripOverviewUiState.Content
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -90,7 +96,10 @@ private fun TripOverviewScreen(
                 Modifier.padding(24.dp),
             )
             is TripOverviewUiState.Content ->
-                TripOverviewContent(state, onOpenItinerary, onOpenPacking, onOpenPlaces, onRefreshWeather)
+                TripOverviewContent(
+                    state, onOpenItinerary, onOpenPacking, onOpenPlaces,
+                    onRefreshWeather, onPrepareTrip, onCancelPreparation,
+                )
         }
     }
 }
@@ -102,6 +111,8 @@ private fun TripOverviewContent(
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
     onRefreshWeather: () -> Unit,
+    onPrepareTrip: () -> Unit,
+    onCancelPreparation: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) {
@@ -125,6 +136,15 @@ private fun TripOverviewContent(
             Text(trip.destination, style = MaterialTheme.typography.titleLarge)
             OverviewDetail(if (trip.startDate == trip.endDate) start else stringResource(R.string.trip_overview_dates, start, end))
         }
+
+        TripOfflineReadinessSection(
+            state.offlineReadiness,
+            state.preparation,
+            state.downloadedPlaces,
+            weatherRefreshing = state.weather.status == TripWeatherStatus.Refreshing,
+            onPrepareTrip = onPrepareTrip,
+            onCancelPreparation = onCancelPreparation,
+        )
 
         OverviewSection(R.string.trip_itinerary, onOpenItinerary) {
             if (state.itinerary.isEmpty()) {
@@ -157,7 +177,7 @@ private fun TripOverviewContent(
             }
         }
         if (state.places.take(3).any { it.amenityType != null }) OpenStreetMapAttribution()
-        TripWeatherSection(state.weather, onRefreshWeather)
+        TripWeatherSection(state.weather, onRefreshWeather, allowRefresh = !state.preparation.isRunning)
     }
 }
 
@@ -220,6 +240,8 @@ private fun TripOverviewPreview() {
             onOpenPacking = {},
             onOpenPlaces = {},
             onRefreshWeather = {},
+            onPrepareTrip = {},
+            onCancelPreparation = {},
         )
     }
 }

@@ -19,20 +19,21 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.weather.TripWeatherStatus
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-internal fun TripWeatherSection(state: TripWeatherUiState, onRefresh: () -> Unit) {
+internal fun TripWeatherSection(state: TripWeatherUiState, onRefresh: () -> Unit, allowRefresh: Boolean = true) {
     val forecast = state.forecast
     val refreshing = state.status == TripWeatherStatus.Refreshing
     val locale = LocalConfiguration.current.locales[0]
@@ -98,7 +99,7 @@ internal fun TripWeatherSection(state: TripWeatherUiState, onRefresh: () -> Unit
                 )
             }
             if (refreshing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            OutlinedButton(onClick = onRefresh, enabled = !refreshing) {
+            OutlinedButton(onClick = onRefresh, enabled = !refreshing && allowRefresh) {
                 val action = if (forecast == null) R.string.trip_weather_get else R.string.trip_weather_refresh
                 Text(stringResource(action))
             }

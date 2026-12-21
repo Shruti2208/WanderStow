@@ -148,6 +148,7 @@
     <string name="create_trip_cancel">Cancel</string>
     <string name="create_trip_use_date">Use date</string>
     <string name="trips_edit_trip">Edit</string>
+    <string name="trips_edit_trip_for_trip">Edit %1$s</string>
     <string name="edit_trip_title">Edit trip</string>
     <string name="edit_trip_save">Save changes</string>
     <string name="edit_trip_loading">Loading trip…</string>
@@ -217,4 +218,22 @@
     <string name="amenity_distance">%1$.1f km away</string>
     <string name="amenity_type_and_distance">%1$s · %2$.1f km away</string>
     <string name="amenity_attribution">© OpenStreetMap contributors</string>
+
+    <string name="trip_pack_prepare">Prepare trip</string>
+    <string name="trip_pack_retry">Retry preparation</string>
+    <string name="trip_pack_resume">Resume preparation</string>
+    <string name="trip_pack_interrupted">Preparation stopped before it finished. Saved downloads are still available.</string>
+    <string name="trip_pack_cancelling">Cancelling preparation…</string>
+    <string name="trip_pack_cancelled">Preparation cancelled. Saved downloads are still available.</string>
+    <string name="trip_pack_weather_progress">Step 1 of 2 · Downloading Weather…</string>
+    <string name="trip_pack_places_progress">Step 2 of 2 · Downloading Places…</string>
+    <string name="trip_pack_complete">Weather and Places saved for offline use.</string>
+    <string name="trip_pack_places_failed">Weather saved. Couldn’t download Places.</string>
+    <string name="trip_pack_weather_failed">Places saved. Couldn’t download Weather for these dates.</string>
+    <string name="trip_pack_failed">Couldn’t download Weather or Places. Try again when connected.</string>
+    <string name="trip_pack_show_places">Show downloaded places</string>
+    <string name="trip_pack_hide_places">Hide downloaded places</string>
+    <string name="trip_pack_places_destination">Downloaded near %1$s</string>
+    <string name="trip_pack_places_empty">No mapped amenities were found near this destination.</string>
+    <string name="trip_pack_place_coordinates">Latitude %1$.6f° · Longitude %2$.6f°</string>
 </resources>

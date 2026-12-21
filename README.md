@@ -6,7 +6,7 @@ WanderStow is an offline-first adventure companion for camping and road trips. T
 
 ## Project status
 
-**Milestone 5 · API integration complete.** Search by name in **Explore** or choose an active trip in **Nearby amenities** to find campsites, parking, and facilities. Save results to the trip for offline use. Open **Trip overview** to fetch and save a daily destination forecast. See the [project plan](PROJECT_PLAN.md#milestone-5--api-integration) for verification details.
+**Milestone 6 · Offline trip packs complete.** Open **Trip overview** and tap **Prepare trip** to save Weather and nearby Places for offline use. The overview shows download progress and readiness for each component. You can cancel, retry, or resume an interrupted preparation. See the [project plan](PROJECT_PLAN.md#milestone-6--offline-trip-packs) for the verification details.
 
 ## Run locally
 

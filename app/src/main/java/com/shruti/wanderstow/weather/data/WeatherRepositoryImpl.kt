@@ -9,6 +9,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -43,6 +45,7 @@ internal class WeatherRepositoryImpl @Inject constructor(
         val days = forecastApi.fetch(place).filter { it.date in trip.startDate..trip.endDate }
         if (days.isEmpty()) return ForecastRefreshResult.OutsideForecastWindow
 
+        currentCoroutineContext().ensureActive()
         val updatedAt = Instant.now().toEpochMilli()
         val tripId = trip.id.toString()
         forecasts.replace(tripId, days.map { day ->

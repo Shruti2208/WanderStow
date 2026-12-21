@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.itinerary.data.local.ItineraryItemEntity
 import com.shruti.wanderstow.itinerary.data.local.toItineraryItem
+import com.shruti.wanderstow.offline.data.local.PlacesPackEntity
 import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.packing.data.local.PackingListItemEntity
 import com.shruti.wanderstow.packing.data.local.toEntity
@@ -205,6 +206,20 @@ class WanderStowDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migratingFromVersionSixStartsWithNoPreparedPlaces() = runBlocking {
+        val tripId = active.id.toString()
+        withMigratedDatabase(fromVersion = 6, seed = { seedTrips() }) { database ->
+            assertTripsPreserved(database)
+            val packs = database.placesPackDao()
+            assertEquals(null, packs.observe(tripId).first())
+            val prepared = PlacesPackEntity(tripId, active.destination, 1_800_000_000_000)
+            packs.replace(prepared, emptyList())
+            assertEquals(prepared, packs.observe(tripId).first()?.pack)
+            assertEquals(null, packs.observe(archived.id.toString()).first())
+        }
+    }
+
     private suspend fun withMigratedDatabase(
         fromVersion: Int,
         seed: SQLiteDatabase.() -> Unit,
@@ -221,7 +236,7 @@ class WanderStowDatabaseMigrationTest {
             // Opening through the app's Room database exercises migration registration and validation.
             val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, name).build()
             try {
-                assertEquals(6, database.openHelper.readableDatabase.version)
+                assertEquals(9, database.openHelper.readableDatabase.version)
                 verify(database)
             } finally {
                 database.close()

@@ -30,12 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 
-private enum class Readiness {
-    Ready,
-    Stale,
-    NotSaved,
-}
-
 private data class OfflineItem(val name: String, val detail: String, val readiness: Readiness)
 
 private data class ItineraryDay(val date: String, val title: String, val detail: String)
@@ -154,25 +148,6 @@ private fun OfflineReadiness(items: List<OfflineItem>) {
         }
         HorizontalDivider()
     }
-}
-
-@Composable
-private fun ReadinessLabel(readiness: Readiness, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val (label, background, foreground) = when (readiness) {
-        Readiness.Ready -> Triple(R.string.trip_status_ready, colors.primaryContainer, colors.onPrimaryContainer)
-        Readiness.Stale -> Triple(R.string.trip_status_stale, colors.tertiaryContainer, colors.onTertiaryContainer)
-        Readiness.NotSaved -> Triple(R.string.trip_status_not_saved, colors.surfaceContainerHigh, colors.onSurface)
-    }
-
-    Text(
-        text = stringResource(label),
-        color = foreground,
-        style = MaterialTheme.typography.labelLarge,
-        modifier = modifier
-            .background(background, MaterialTheme.shapes.small)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
 }
 
 @Composable

@@ -52,9 +52,22 @@ Verified a live place-name search for Grasmere on the Android 16 emulator. Check
 
 The debug build, local unit tests, lint, and all 43 emulator tests passed. Bulk preparation of weather and places for a trip pack is part of Milestone 6.
 
+## Milestone 6 · Offline trip packs
+
+- [x] Show separate **Not saved**, **Ready**, and **Stale** labels for Weather and Places in Trip overview, based on the downloads stored in Room.
+- [x] Prepare both components with progress, then read the saved daily forecast and the downloaded amenity list offline.
+- [x] Cancel and retry preparation while keeping prior downloads available. Retry skips components already completed in the attempt.
+- [x] Store preparation progress per trip so **Resume preparation** can continue unfinished work after the app closes.
+- [x] Move preparation and recovery into the Hilt-scoped `TripPreparationCoordinator` and verify the flows after the refactor.
+
+Verified on the Android 16 emulator with a temporary Grasmere trip. A live preparation downloaded both components. Cancelling a refresh and retrying without a network kept both components Ready. After reconnecting, Retry completed the downloads.
+
+Force-stopping a subsequent refresh and cold-launching in airplane mode with no active network retained both Ready labels, and both the forecast and downloaded amenity details opened. Resume was available after the cold launch. After reconnecting, the resumed Places request failed once, and Retry completed it without discarding the saved pack.
+
+The debug build, local unit tests, lint, and all 51 emulator tests passed, including cancellation, cache preservation, and resuming only the unfinished component after reopening Room.
+
 ## Later milestones
 
-- **6 · Offline trip packs** — Implement preparation progress, cancellation, retry, and interruption recovery for weather and places.
 - **7 · Maps** — Add MapLibre, place markers and filters, and a permitted map region that renders after an offline cold launch.
 - **8 · Journey recording** — Implement user-started GPS recording with pause, resume, stop, an ongoing notification, and recovery of saved points.
 - **9 · Travel journal** — Add offline notes and photos with optional location tags and a trip timeline.

@@ -1,5 +1,6 @@
 package com.shruti.wanderstow.ui.trips.overview
 
+import com.shruti.wanderstow.weather.TripWeatherStatus
 import com.shruti.wanderstow.weather.data.CachedForecast
 import java.time.Duration
 import java.time.Instant

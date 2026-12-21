@@ -66,6 +66,7 @@ internal class AndroidPlaceSearch @Inject constructor(
             address = addressLine?.takeUnless { it == name },
             latitude = address.latitude,
             longitude = address.longitude,
+            countryCode = address.countryCode,
         )
     }
 

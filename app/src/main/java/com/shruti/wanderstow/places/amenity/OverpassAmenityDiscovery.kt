@@ -13,15 +13,40 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 import org.json.JSONObject
 
 internal class OverpassAmenityDiscovery @Inject constructor() : AmenityDiscovery {
     override suspend fun findNear(destination: PlaceSearchResult): List<NearbyAmenity> =
+        lookup(destination, PRIMARY_ENDPOINT)
+
+    override suspend fun findForTripPack(destination: PlaceSearchResult): List<NearbyAmenity> =
+        findWithRegionalFallback(destination.countryCode) { endpoint -> lookup(destination, endpoint) }
+
+    internal suspend fun findWithRegionalFallback(
+        countryCode: String?,
+        fetch: suspend (endpoint: String) -> List<NearbyAmenity>,
+    ): List<NearbyAmenity> = try {
+        fetch(PRIMARY_ENDPOINT)
+    } catch (primaryFailure: IOException) {
+        currentCoroutineContext().ensureActive()
+        if (countryCode?.uppercase() !in REGIONAL_COUNTRIES) throw primaryFailure
+        try {
+            fetch(REGIONAL_ENDPOINT)
+        } catch (fallbackFailure: IOException) {
+            fallbackFailure.addSuppressed(primaryFailure)
+            throw fallbackFailure
+        }
+    }
+
+    private suspend fun lookup(destination: PlaceSearchResult, endpoint: String): List<NearbyAmenity> =
         withContext(Dispatchers.IO) {
             require(destination.latitude in SavedPlace.latitudeRange && destination.longitude in SavedPlace.longitudeRange)
             val bounds = searchBounds(destination)
-            // Bounding-box queries are cheaper on the server. Filter to the exact radius below.
+            // Keep the server query bounded, then filter to the exact radius locally.
             val query = """
                 [out:json][timeout:10][bbox:$bounds];
                 (
@@ -32,18 +57,23 @@ internal class OverpassAmenityDiscovery @Inject constructor() : AmenityDiscovery
                     nwr["amenity"="shower"];
                 );
                 out center;
-            """.trimIndent()
-            val url = Uri.parse("https://maps.vk.com/osm/tools/overpass/api/interpreter").buildUpon()
-                .appendQueryParameter("data", query)
-                .build()
+            """.lineSequence().joinToString("") { it.trim() }
+            val url = Uri.parse(endpoint).buildUpon().appendQueryParameter("data", query).build()
             val connection = URL(url.toString()).openConnection() as HttpsURLConnection
             try {
                 connection.connectTimeout = 8_000
                 connection.readTimeout = 15_000
                 connection.setRequestProperty("User-Agent", "WanderStow Android")
-                if (connection.responseCode != 200) throw IOException("Amenity search failed")
+                val status = connection.responseCode
+                if (status == 408 || status in 500..599) throw IOException("Amenity provider unavailable ($status)")
+                // A rejection or rate limit must not trigger a second provider request.
+                check(status == 200) { "Amenity provider rejected the request ($status)" }
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
-                parseAmenities(JSONObject(body), destination)
+                try {
+                    parseAmenities(JSONObject(body), destination)
+                } catch (invalidResponse: JSONException) {
+                    throw IOException("Invalid amenity response", invalidResponse)
+                }
             } finally {
                 connection.disconnect()
             }
@@ -100,6 +130,9 @@ internal class OverpassAmenityDiscovery @Inject constructor() : AmenityDiscovery
     }
 
     private companion object {
+        const val PRIMARY_ENDPOINT = "https://maps.vk.com/osm/tools/overpass/api/interpreter"
+        const val REGIONAL_ENDPOINT = "https://overpass.atownsend.org.uk/api/interpreter"
+        val REGIONAL_COUNTRIES = setOf("GB", "IE")
         const val LATITUDE_MARGIN = 0.046
         val PRIVATE_ACCESS = setOf("private", "no")
         const val RADIUS_METERS = 5_000

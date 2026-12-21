@@ -1,4 +1,4 @@
-package com.shruti.wanderstow.ui.trips.overview
+package com.shruti.wanderstow.weather
 
 internal enum class TripWeatherStatus {
     Idle,
