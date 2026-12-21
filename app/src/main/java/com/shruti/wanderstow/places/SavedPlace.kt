@@ -1,5 +1,6 @@
 package com.shruti.wanderstow.places
 
+import com.shruti.wanderstow.places.amenity.AmenityType
 import java.util.UUID
 
 internal data class SavedPlace(
@@ -8,6 +9,7 @@ internal data class SavedPlace(
     val name: String,
     val latitude: Double,
     val longitude: Double,
+    val amenityType: AmenityType? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Saved place name must not be blank." }

@@ -29,6 +29,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.ui.explore.ExploreRoute
 import com.shruti.wanderstow.ui.itinerary.ITINERARY_ITEM_ID_ARGUMENT
 import com.shruti.wanderstow.ui.itinerary.ItineraryRoute
 import com.shruti.wanderstow.ui.itinerary.form.ItineraryItemFormRoute
@@ -134,29 +135,30 @@ internal fun WanderStowApp() {
         ) {
             TopLevelDestination.entries.forEach { destination ->
                 composable(destination.route) {
-                    if (destination == TopLevelDestination.Trips) {
-                        TripsRoute(
-                            onCreateTrip = {
-                                navController.navigate(CREATE_TRIP_ROUTE) { launchSingleTop = true }
-                            },
-                            onEditTrip = { tripId ->
-                                navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true }
-                            },
-                            onOpenOverview = { tripId ->
-                                navController.navigate("$TRIP_OVERVIEW_PREFIX/$tripId") { launchSingleTop = true }
-                            },
-                            onOpenItinerary = { tripId ->
-                                navController.navigate("$ITINERARY_PREFIX/$tripId") { launchSingleTop = true }
-                            },
-                            onOpenPackingList = { tripId ->
-                                navController.navigate("$PACKING_LIST_PREFIX/$tripId") { launchSingleTop = true }
-                            },
-                            onOpenSavedPlaces = { tripId ->
-                                navController.navigate("$SAVED_PLACES_PREFIX/$tripId") { launchSingleTop = true }
-                            },
-                        )
-                    } else {
-                        DestinationPlaceholder(destination.label)
+                    when (destination) {
+                        TopLevelDestination.Trips ->
+                            TripsRoute(
+                                onCreateTrip = {
+                                    navController.navigate(CREATE_TRIP_ROUTE) { launchSingleTop = true }
+                                },
+                                onEditTrip = { tripId ->
+                                    navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true }
+                                },
+                                onOpenOverview = { tripId ->
+                                    navController.navigate("$TRIP_OVERVIEW_PREFIX/$tripId") { launchSingleTop = true }
+                                },
+                                onOpenItinerary = { tripId ->
+                                    navController.navigate("$ITINERARY_PREFIX/$tripId") { launchSingleTop = true }
+                                },
+                                onOpenPackingList = { tripId ->
+                                    navController.navigate("$PACKING_LIST_PREFIX/$tripId") { launchSingleTop = true }
+                                },
+                                onOpenSavedPlaces = { tripId ->
+                                    navController.navigate("$SAVED_PLACES_PREFIX/$tripId") { launchSingleTop = true }
+                                },
+                            )
+                        TopLevelDestination.Explore -> ExploreRoute()
+                        else -> DestinationPlaceholder(destination.label)
                     }
                 }
             }

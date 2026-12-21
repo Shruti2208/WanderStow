@@ -23,6 +23,7 @@ import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.places.data.local.toEntity
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.local.toEntity
+import com.shruti.wanderstow.weather.data.local.ForecastEntity
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -36,7 +37,7 @@ class TripOverviewNavigationTest {
     val compose = createEmptyComposeRule()
 
     @Test
-    fun opensLiveTripOverviewAndRefreshesPackingProgress() {
+    fun opensTripOverviewWithCachedWeatherAndRefreshesPackingProgress() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val date = LocalDate.of(1900, 7, 15)
         val trip = Trip(UUID.randomUUID(), "Overview fixture", "Grasmere", date, date.plusDays(1))
@@ -53,6 +54,19 @@ class TripOverviewNavigationTest {
                 database.itineraryItemDao().insert(itinerary.toEntity())
                 database.packingListItemDao().insert(packing.toEntity())
                 database.savedPlaceDao().insert(place.toEntity())
+                database.forecastDao().replace(
+                    trip.id.toString(),
+                    listOf(ForecastEntity(
+                        tripId = trip.id.toString(),
+                        epochDay = date.toEpochDay(),
+                        destination = trip.destination,
+                        resolvedPlace = "Grasmere, Cumbria",
+                        updatedAtMillis = 1_700_000_000_000,
+                        highCelsius = 18.5,
+                        lowCelsius = 10.0,
+                        precipitationChance = 40,
+                    )),
+                )
             }
 
             ActivityScenario.launch(MainActivity::class.java).use {
@@ -90,6 +104,20 @@ class TripOverviewNavigationTest {
                     compose.onAllNodesWithText(updatedProgress).fetchSemanticsNodes().size == 1
                 }
                 compose.onNodeWithText(updatedProgress).performScrollTo().assertIsDisplayed()
+            }
+
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithContentDescription(action).fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithContentDescription(action).performClick()
+                val temperature = context.getString(R.string.trip_weather_temperatures, 18.5, 10.0)
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithText(temperature).fetchSemanticsNodes().size == 1
+                }
+                compose.onNodeWithText(temperature).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.trip_weather_stale))
+                    .performScrollTo().assertIsDisplayed()
             }
         } finally {
             try {

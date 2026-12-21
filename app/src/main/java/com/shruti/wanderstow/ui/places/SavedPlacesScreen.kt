@@ -80,6 +80,7 @@ private fun SavedPlacesScreen(
                         contentPadding = PaddingValues(20.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (state.places.any { it.amenityType != null }) item { OpenStreetMapAttribution() }
                         items(state.places, key = { it.id.toString() }) { place ->
                             SavedPlaceRow(place, onEdit = { onEditPlace(place.id) })
                         }
@@ -115,6 +116,7 @@ private fun SavedPlaceRow(place: SavedPlace, onEdit: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(place.name, style = MaterialTheme.typography.titleMedium)
+            place.amenityType?.let { Text(stringResource(it.label), style = MaterialTheme.typography.bodySmall) }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

@@ -38,6 +38,7 @@ import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.ui.components.TripPageHeader
+import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
 import com.shruti.wanderstow.ui.theme.CampfireInk
 import com.shruti.wanderstow.ui.theme.TrailOrange
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
@@ -56,7 +57,7 @@ internal fun TripOverviewRoute(
     viewModel: TripOverviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TripOverviewScreen(state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces)
+    TripOverviewScreen(state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, viewModel::refreshWeather)
 }
 
 @Composable
@@ -67,6 +68,7 @@ private fun TripOverviewScreen(
     onOpenItinerary: () -> Unit,
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
+    onRefreshWeather: () -> Unit,
 ) {
     val content = state as? TripOverviewUiState.Content
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -87,7 +89,8 @@ private fun TripOverviewScreen(
                 stringResource(R.string.trip_overview_unavailable),
                 Modifier.padding(24.dp),
             )
-            is TripOverviewUiState.Content -> TripOverviewContent(state, onOpenItinerary, onOpenPacking, onOpenPlaces)
+            is TripOverviewUiState.Content ->
+                TripOverviewContent(state, onOpenItinerary, onOpenPacking, onOpenPlaces, onRefreshWeather)
         }
     }
 }
@@ -98,6 +101,7 @@ private fun TripOverviewContent(
     onOpenItinerary: () -> Unit,
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
+    onRefreshWeather: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) {
@@ -152,6 +156,8 @@ private fun TripOverviewContent(
                 state.places.take(3).forEach { place -> OverviewDetail(place.name) }
             }
         }
+        if (state.places.take(3).any { it.amenityType != null }) OpenStreetMapAttribution()
+        TripWeatherSection(state.weather, onRefreshWeather)
     }
 }
 
@@ -213,6 +219,7 @@ private fun TripOverviewPreview() {
             onOpenItinerary = {},
             onOpenPacking = {},
             onOpenPlaces = {},
+            onRefreshWeather = {},
         )
     }
 }

@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.shruti.wanderstow.places.SavedPlace
+import com.shruti.wanderstow.places.amenity.AmenityType
 import com.shruti.wanderstow.trips.data.local.TripEntity
 import java.util.UUID
 
@@ -26,6 +27,7 @@ internal data class SavedPlaceEntity(
     val name: String,
     val latitude: Double,
     val longitude: Double,
+    @ColumnInfo(name = "amenity_type") val amenityType: AmenityType? = null,
 )
 
 internal fun SavedPlace.toEntity(): SavedPlaceEntity = SavedPlaceEntity(
@@ -34,6 +36,7 @@ internal fun SavedPlace.toEntity(): SavedPlaceEntity = SavedPlaceEntity(
     name = name,
     latitude = if (latitude == 0.0) 0.0 else latitude,
     longitude = if (longitude == 0.0) 0.0 else longitude,
+    amenityType = amenityType,
 )
 
 internal fun SavedPlaceEntity.toSavedPlace(): SavedPlace = SavedPlace(
@@ -42,4 +45,5 @@ internal fun SavedPlaceEntity.toSavedPlace(): SavedPlace = SavedPlace(
     name = name,
     latitude = latitude,
     longitude = longitude,
+    amenityType = amenityType,
 )

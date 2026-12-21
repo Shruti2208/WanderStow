@@ -41,9 +41,19 @@ Verified on the Android 16 emulator with airplane mode on, Wi-Fi and mobile data
 
 Reusable packing checklist templates remain a follow-up.
 
+## Milestone 5 · API integration
+
+- [x] Search by place name in **Explore** using Android geocoding. Add a result to an active trip with its coordinates filled in automatically.
+- [x] Fetch daily highs, lows, and precipitation chances from [Open-Meteo](https://open-meteo.com/en/docs) in **Trip overview**. Cache the forecast in Room, show when it was last updated, flag older data, and keep the saved forecast visible if a refresh fails.
+- [x] Find campsites, parking, toilets, drinking water, and showers within 5 km of a trip destination using [OpenStreetMap data via Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances). Filter the results and save individual amenities with their category and coordinates for offline use.
+- [x] Verify that the Room upgrades through versions 5 and 6 preserve existing trip data and forecasts.
+
+Verified a live place-name search for Grasmere on the Android 16 emulator. Checked the live forecast API response separately and verified that a cached forecast displayed when **Trip overview** reopened in airplane mode. Switched to the VK Maps Overpass endpoint after the previous provider returned server errors, then found and saved **Rydal Hall Campsite** in Explore. After a force-stop and cold launch in airplane mode with no active network, **Saved places** still showed its name, category, and coordinates.
+
+The debug build, local unit tests, lint, and all 43 emulator tests passed. Bulk preparation of weather and places for a trip pack is part of Milestone 6.
+
 ## Later milestones
 
-- **5 · API integration** — Add weather, geocoding, and amenity discovery with cached results and explicit stale and error states.
 - **6 · Offline trip packs** — Implement preparation progress, cancellation, retry, and interruption recovery for weather and places.
 - **7 · Maps** — Add MapLibre, place markers and filters, and a permitted map region that renders after an offline cold launch.
 - **8 · Journey recording** — Implement user-started GPS recording with pause, resume, stop, an ongoing notification, and recovery of saved points.

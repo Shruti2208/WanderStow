@@ -6,6 +6,7 @@ import com.shruti.wanderstow.itinerary.data.local.ItineraryItemDao
 import com.shruti.wanderstow.packing.data.local.PackingListItemDao
 import com.shruti.wanderstow.places.data.local.SavedPlaceDao
 import com.shruti.wanderstow.trips.data.local.TripDao
+import com.shruti.wanderstow.weather.data.local.ForecastDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -34,4 +35,7 @@ internal object DatabaseModule {
 
     @Provides
     fun provideSavedPlaceDao(database: WanderStowDatabase): SavedPlaceDao = database.savedPlaceDao()
+
+    @Provides
+    fun provideForecastDao(database: WanderStowDatabase): ForecastDao = database.forecastDao()
 }

@@ -13,6 +13,7 @@ internal sealed interface TripOverviewUiState {
         val itinerary: List<ItineraryItem>,
         val packing: List<PackingListItem>,
         val places: List<SavedPlace>,
+        val weather: TripWeatherUiState = TripWeatherUiState(),
     ) : TripOverviewUiState {
         val packedCount: Int = packing.count(PackingListItem::isPacked)
     }

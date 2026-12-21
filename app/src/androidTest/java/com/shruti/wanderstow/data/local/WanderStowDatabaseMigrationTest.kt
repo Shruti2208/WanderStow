@@ -14,11 +14,13 @@ import com.shruti.wanderstow.packing.data.local.PackingListItemEntity
 import com.shruti.wanderstow.packing.data.local.toEntity
 import com.shruti.wanderstow.packing.data.local.toPackingListItem
 import com.shruti.wanderstow.places.SavedPlace
+import com.shruti.wanderstow.places.amenity.AmenityType
 import com.shruti.wanderstow.places.data.local.toEntity
 import com.shruti.wanderstow.places.data.local.toSavedPlace
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.local.TripEntity
 import com.shruti.wanderstow.trips.data.local.toTrip
+import com.shruti.wanderstow.weather.data.local.ForecastEntity
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -129,6 +131,80 @@ class WanderStowDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migratingFromVersionFourPreservesPlanningDataAndAddsForecastCache() = runBlocking {
+        val packing = PackingListItem(UUID(0, 7), active.id, "Headlamp")
+        val place = SavedPlace(UUID(0, 10), active.id, "Grasmere", 54.46051, -3.02217)
+        withMigratedDatabase(
+            fromVersion = 4,
+            seed = {
+                seedTrips()
+                seedItineraryItems()
+                seedPackingItems(listOf(packing))
+                val row = place.toEntity()
+                insertOrThrow("saved_places", null, contentValuesOf(
+                    "id" to row.id,
+                    "trip_id" to active.id.toString(),
+                    "name" to place.name,
+                    "latitude" to place.latitude,
+                    "longitude" to place.longitude,
+                ))
+            },
+        ) { database ->
+            assertTripsPreserved(database)
+            assertItineraryPreserved(database)
+            val tripId = active.id.toString()
+            assertEquals(packing, database.packingListItemDao().observeItemsForTrip(tripId).first().single().toPackingListItem())
+            assertEquals(place, database.savedPlaceDao().observePlacesForTrip(tripId).first().single().toSavedPlace())
+            val cache = database.forecastDao()
+            val day = ForecastEntity(tripId, active.startDate.toEpochDay(), active.destination, "Grasmere",
+                1_800_000_000_000, 19.0, 10.0, 25)
+            assertTrue(cache.observeForTrip(tripId).first().isEmpty())
+            cache.replace(tripId, listOf(day))
+            assertEquals(listOf(day), cache.observeForTrip(tripId).first())
+        }
+    }
+
+    @Test
+    fun migratingFromVersionFivePreservesForecastsAndExistingSavedPlaces() = runBlocking {
+        val tripId = active.id.toString()
+        val place = SavedPlace(UUID(0, 10), active.id, "Grasmere", 54.46051, -3.02217)
+        val day = ForecastEntity(
+            tripId, active.startDate.toEpochDay(), active.destination, "Grasmere", 1_800_000_000_000, 19.0, 10.0, 25,
+        )
+        withMigratedDatabase(
+            fromVersion = 5,
+            seed = {
+                seedTrips()
+                insertOrThrow("saved_places", null, contentValuesOf(
+                    "id" to place.id.toString(),
+                    "trip_id" to tripId,
+                    "name" to place.name,
+                    "latitude" to place.latitude,
+                    "longitude" to place.longitude,
+                ))
+                insertOrThrow("trip_forecasts", null, contentValuesOf(
+                    "tripId" to tripId,
+                    "epochDay" to day.epochDay,
+                    "destination" to day.destination,
+                    "resolvedPlace" to day.resolvedPlace,
+                    "updatedAtMillis" to day.updatedAtMillis,
+                    "highCelsius" to day.highCelsius,
+                    "lowCelsius" to day.lowCelsius,
+                    "precipitationChance" to day.precipitationChance,
+                ))
+            },
+        ) { database ->
+            assertEquals(listOf(day), database.forecastDao().observeForTrip(tripId).first())
+            val places = database.savedPlaceDao()
+            assertEquals(place, places.observePlacesForTrip(tripId).first().single().toSavedPlace())
+            val amenity = place.copy(id = UUID(0, 11), name = "Campsite", amenityType = AmenityType.Campsite)
+            places.insert(amenity.toEntity())
+            places.updateForTrip(tripId, amenity.id.toString(), "New name", amenity.latitude, amenity.longitude)
+            assertEquals(amenity.copy(name = "New name"), places.findForTrip(tripId, amenity.id.toString())?.toSavedPlace())
+        }
+    }
+
     private suspend fun withMigratedDatabase(
         fromVersion: Int,
         seed: SQLiteDatabase.() -> Unit,
@@ -145,7 +221,7 @@ class WanderStowDatabaseMigrationTest {
             // Opening through the app's Room database exercises migration registration and validation.
             val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, name).build()
             try {
-                assertEquals(4, database.openHelper.readableDatabase.version)
+                assertEquals(6, database.openHelper.readableDatabase.version)
                 verify(database)
             } finally {
                 database.close()
