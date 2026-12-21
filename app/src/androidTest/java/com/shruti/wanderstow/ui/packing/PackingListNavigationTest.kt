@@ -6,11 +6,11 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -53,9 +53,9 @@ class PackingListNavigationTest {
         val headlamp = PackingListItem(UUID.randomUUID(), trip.id, "Headlamp", quantity = 2, isPacked = true)
         val tent = PackingListItem(UUID.randomUUID(), trip.id, "Tent")
         val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, "wanderstow.db").build()
-        val packingAction = context.getString(R.string.trips_open_packing_list_for_trip, trip.name)
-        val emptyPackingAction = context.getString(R.string.trips_open_packing_list_for_trip, emptyTrip.name)
-        val back = context.getString(R.string.trip_back_to_trips)
+        val section = context.getString(R.string.packing_list_title)
+        val back = context.getString(R.string.trip_back_to_overview)
+        val backToTrips = context.getString(R.string.trip_back_to_trips)
 
         try {
             runBlocking {
@@ -66,9 +66,10 @@ class PackingListNavigationTest {
             }
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(5_000) {
-                    compose.onAllNodesWithContentDescription(packingAction).fetchSemanticsNodes().size == 1
+                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithContentDescription(packingAction).performClick()
+                compose.onNodeWithText(trip.name).performScrollTo().performClick()
+                compose.onNodeWithText(section).performScrollTo().performClick()
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(headlamp.name).fetchSemanticsNodes().size == 1
                 }
@@ -149,7 +150,10 @@ class PackingListNavigationTest {
                 })
                 compose.onNodeWithText(back).performClick()
 
-                compose.onNodeWithContentDescription(emptyPackingAction).performClick()
+                compose.onNodeWithText(backToTrips).performClick()
+
+                compose.onNodeWithText(emptyTrip.name).performScrollTo().performClick()
+                compose.onNodeWithText(section).performScrollTo().performClick()
                 val emptyMessage = context.getString(R.string.packing_list_empty)
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(emptyMessage).fetchSemanticsNodes().size == 1
@@ -183,7 +187,7 @@ class PackingListNavigationTest {
                 assertEquals(3, saved.quantity)
                 assertFalse(saved.isPacked)
                 compose.onNodeWithText(back).performClick()
-                compose.onNodeWithContentDescription(packingAction).assertIsDisplayed()
+                compose.onNodeWithText(emptyTrip.name).assertIsDisplayed()
             }
         } finally {
             try {

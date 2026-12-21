@@ -99,7 +99,11 @@ internal fun TripWeatherSection(state: TripWeatherUiState, onRefresh: () -> Unit
                 )
             }
             if (refreshing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            OutlinedButton(onClick = onRefresh, enabled = !refreshing && allowRefresh) {
+            OutlinedButton(
+                onClick = onRefresh,
+                enabled = !refreshing && allowRefresh,
+                shape = MaterialTheme.shapes.small,
+            ) {
                 val action = if (forecast == null) R.string.trip_weather_get else R.string.trip_weather_refresh
                 Text(stringResource(action))
             }

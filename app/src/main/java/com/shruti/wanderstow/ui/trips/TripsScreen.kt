@@ -7,26 +7,35 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.trips.Trip
+import com.shruti.wanderstow.trips.cover.TripCover
 import java.util.UUID
 
 @Composable
@@ -34,12 +43,24 @@ internal fun TripsRoute(
     onCreateTrip: () -> Unit,
     onEditTrip: (UUID) -> Unit,
     onOpenOverview: (UUID) -> Unit,
-    onOpenItinerary: (UUID) -> Unit,
-    onOpenPackingList: (UUID) -> Unit,
-    onOpenSavedPlaces: (UUID) -> Unit,
     viewModel: TripsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    TripsScreen(
+        state, onCreateTrip, onEditTrip, onOpenOverview,
+        loadCover = viewModel::loadCover,
+    )
+}
+
+@Composable
+internal fun TripsScreen(
+    state: TripsUiState,
+    onCreateTrip: () -> Unit,
+    onEditTrip: (UUID) -> Unit,
+    onOpenOverview: (UUID) -> Unit,
+    loadCover: suspend (String) -> TripCover?,
+) {
+    var showArchived by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -49,11 +70,15 @@ internal fun TripsRoute(
         ) {
             Text(
                 text = stringResource(R.string.nav_trips),
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             Button(
-                onClick = onCreateTrip,
+                onClick = {
+                    showArchived = false
+                    onCreateTrip()
+                },
+                shape = MaterialTheme.shapes.small,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.tertiary,
                     contentColor = MaterialTheme.colorScheme.onTertiary,
@@ -62,18 +87,17 @@ internal fun TripsRoute(
                 Text(stringResource(R.string.trips_new_trip))
             }
         }
+        if (state is TripsUiState.Content) {
+            TripListSelector(showArchived, onSelectArchive = { showArchived = it })
+        }
         Box(modifier = Modifier.weight(1f)) {
             when (val current = state) {
                 TripsUiState.Loading -> TripStatus(R.string.trips_loading)
                 TripsUiState.Unavailable -> TripStatus(R.string.trips_unavailable)
                 is TripsUiState.Content -> {
-                    if (current.activeTrips.isEmpty() && current.archivedTrips.isEmpty()) {
-                        SampleTripSummary()
-                    } else {
-                        TripLists(
-                            current, onEditTrip, onOpenOverview, onOpenItinerary, onOpenPackingList, onOpenSavedPlaces,
-                        )
-                    }
+                    TripLists(
+                        current, showArchived, onEditTrip, onOpenOverview, loadCover,
+                    )
                 }
             }
         }
@@ -90,50 +114,71 @@ private fun TripStatus(@StringRes message: Int) {
 }
 
 @Composable
-private fun TripLists(
-    state: TripsUiState.Content,
-    onEditTrip: (UUID) -> Unit,
-    onOpenOverview: (UUID) -> Unit,
-    onOpenItinerary: (UUID) -> Unit,
-    onOpenPackingList: (UUID) -> Unit,
-    onOpenSavedPlaces: (UUID) -> Unit,
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, top = 12.dp, end = 24.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+private fun TripListSelector(showArchived: Boolean, onSelectArchive: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    SecondaryTabRow(
+        selectedTabIndex = if (showArchived) 1 else 0,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        containerColor = colors.background,
+        contentColor = colors.primary,
     ) {
-        tripSection(R.string.trips_active, state.activeTrips) { trip ->
-            ActiveTripCard(
-                trip = trip,
-                onEdit = { onEditTrip(trip.id) },
-                onOverview = { onOpenOverview(trip.id) },
-                onItinerary = { onOpenItinerary(trip.id) },
-                onPacking = { onOpenPackingList(trip.id) },
-                onPlaces = { onOpenSavedPlaces(trip.id) },
-            )
-        }
-        tripSection(R.string.trips_archived, state.archivedTrips) { trip ->
-            ArchivedTripCard(trip)
-        }
+        Tab(
+            selected = !showArchived,
+            onClick = { onSelectArchive(false) },
+            text = { Text(stringResource(R.string.trips_active), textAlign = TextAlign.Center) },
+        )
+        Tab(
+            selected = showArchived,
+            onClick = { onSelectArchive(true) },
+            text = { Text(stringResource(R.string.trips_archived), textAlign = TextAlign.Center) },
+        )
     }
 }
 
-private fun LazyListScope.tripSection(
-    @StringRes title: Int,
-    trips: List<Trip>,
-    tripContent: @Composable (Trip) -> Unit,
+@Composable
+private fun TripLists(
+    state: TripsUiState.Content,
+    showArchived: Boolean,
+    onEditTrip: (UUID) -> Unit,
+    onOpenOverview: (UUID) -> Unit,
+    loadCover: suspend (String) -> TripCover?,
 ) {
-    if (trips.isEmpty()) return
-
-    item {
-        Text(
-            text = stringResource(title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
+    val activeScroll = rememberLazyListState()
+    val archivedScroll = rememberLazyListState()
+    val trips = if (showArchived) state.archivedTrips else state.activeTrips
+    if (trips.isEmpty()) {
+        when {
+            showArchived -> TripStatus(R.string.trips_archived_empty)
+            state.archivedTrips.isEmpty() -> SampleTripSummary()
+            else -> TripStatus(R.string.trips_active_empty)
+        }
+        return
     }
-    items(trips, key = { "$title:${it.id}" }) { trip ->
-        tripContent(trip)
+
+    key(showArchived) {
+        LazyColumn(
+            state = if (showArchived) archivedScroll else activeScroll,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            items(trips, key = { it.id.toString() }) { trip ->
+                if (showArchived) {
+                    ArchivedTripCard(trip)
+                } else {
+                    key(trip.destination) {
+                        val cover by produceState<TripCover?>(initialValue = null, key1 = trip.destination) {
+                            value = loadCover(trip.destination)
+                        }
+                        ActiveTripCard(
+                            trip = trip,
+                            cover = cover,
+                            onEdit = { onEditTrip(trip.id) },
+                            onOverview = { onOpenOverview(trip.id) },
+                        )
+                    }
+                }
+            }
+        }
     }
 }

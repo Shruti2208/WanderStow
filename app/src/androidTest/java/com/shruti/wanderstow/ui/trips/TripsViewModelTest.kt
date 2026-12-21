@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.data.local.WanderStowDatabase
+import com.shruti.wanderstow.trips.cover.TripCoverRepository
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.TripRepositoryImpl
 import com.shruti.wanderstow.trips.data.local.toEntity
@@ -35,7 +36,10 @@ class TripsViewModelTest {
         try {
             val dao = database.tripDao()
             val viewModel = withContext(Dispatchers.Main) {
-                val factory = viewModelFactory { initializer { TripsViewModel(TripRepositoryImpl(dao)) } }
+                val covers = object : TripCoverRepository {
+                    override suspend fun load(destination: String) = null
+                }
+                val factory = viewModelFactory { initializer { TripsViewModel(TripRepositoryImpl(dao), covers) } }
                 ViewModelProvider.create(store, factory)[TripsViewModel::class]
             }
             assertEquals(TripsUiState.Loading, viewModel.uiState.value)

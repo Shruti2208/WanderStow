@@ -22,7 +22,7 @@ import com.shruti.wanderstow.ui.places.label
 @Composable
 internal fun DownloadedPlacesSection(places: PreparedPlaces) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { expanded = !expanded }) {
+    OutlinedButton(onClick = { expanded = !expanded }, shape = MaterialTheme.shapes.small) {
         Text(stringResource(if (expanded) R.string.trip_pack_hide_places else R.string.trip_pack_show_places))
     }
     if (!expanded) return

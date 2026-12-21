@@ -6,11 +6,11 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
@@ -64,7 +64,8 @@ class ItineraryNavigationTest {
         val third = first.copy(id = UUID.randomUUID(), date = trip.endDate, title = "Helvellyn loop", notes = null)
         val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
             .withLocale(context.resources.configuration.locales[0])
-        val itineraryAction = context.getString(R.string.trips_open_itinerary_for_trip, trip.name)
+        val itinerarySection = context.getString(R.string.trip_itinerary)
+        val backToOverview = context.getString(R.string.trip_back_to_overview)
         val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, "wanderstow.db").build()
         try {
             runBlocking {
@@ -75,9 +76,10 @@ class ItineraryNavigationTest {
             }
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(5_000) {
-                    compose.onAllNodesWithContentDescription(itineraryAction).fetchSemanticsNodes().size == 1
+                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithContentDescription(itineraryAction).performClick()
+                compose.onNodeWithText(trip.name).performScrollTo().performClick()
+                compose.onNodeWithText(itinerarySection).performScrollTo().performClick()
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(third.title).fetchSemanticsNodes().size == 1
                 }
@@ -102,8 +104,8 @@ class ItineraryNavigationTest {
                     listOf(second.copy(position = 0).toEntity(), first.copy(position = 1).toEntity(), third.toEntity()),
                     runBlocking { database.itineraryItemDao().observeItemsForTrip(trip.id.toString()).first() },
                 )
-                compose.onNodeWithText(context.getString(R.string.trip_back_to_trips)).performClick()
-                compose.onNodeWithContentDescription(itineraryAction).performClick()
+                compose.onNodeWithText(backToOverview).performClick()
+                compose.onNodeWithText(itinerarySection).performScrollTo().performClick()
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(first.title).fetchSemanticsNodes().size == 1
                 }
@@ -209,9 +211,12 @@ class ItineraryNavigationTest {
                 assertNull(
                     runBlocking { database.itineraryItemDao().findForTrip(trip.id.toString(), first.id.toString()) },
                 )
+                compose.onNodeWithText(backToOverview).performClick()
+                compose.onNodeWithText(itinerarySection).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText(context.getString(R.string.trip_back_to_trips)).performClick()
-                compose.onNodeWithContentDescription(itineraryAction).assertIsDisplayed()
-                compose.onNodeWithText(trip.name).performClick()
+                compose.onNodeWithContentDescription(context.getString(R.string.trips_actions_for_trip, trip.name))
+                    .performScrollTo().performClick()
+                compose.onNodeWithText(context.getString(R.string.edit_trip_title)).performClick()
                 compose.onNodeWithText(context.getString(R.string.edit_trip_title)).assertIsDisplayed()
             }
         } finally {

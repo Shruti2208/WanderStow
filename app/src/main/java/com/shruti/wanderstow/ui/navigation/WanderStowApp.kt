@@ -147,15 +147,6 @@ internal fun WanderStowApp() {
                                 onOpenOverview = { tripId ->
                                     navController.navigate("$TRIP_OVERVIEW_PREFIX/$tripId") { launchSingleTop = true }
                                 },
-                                onOpenItinerary = { tripId ->
-                                    navController.navigate("$ITINERARY_PREFIX/$tripId") { launchSingleTop = true }
-                                },
-                                onOpenPackingList = { tripId ->
-                                    navController.navigate("$PACKING_LIST_PREFIX/$tripId") { launchSingleTop = true }
-                                },
-                                onOpenSavedPlaces = { tripId ->
-                                    navController.navigate("$SAVED_PLACES_PREFIX/$tripId") { launchSingleTop = true }
-                                },
                             )
                         TopLevelDestination.Explore -> ExploreRoute()
                         else -> DestinationPlaceholder(destination.label)

@@ -48,7 +48,6 @@ class TripOverviewNavigationTest {
         val packing = PackingListItem(UUID.randomUUID(), trip.id, "Headlamp")
         val place = SavedPlace(UUID.randomUUID(), trip.id, "Grasmere village", 54.46051, -3.02217)
         val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, "wanderstow.db").build()
-        val action = context.getString(R.string.trips_open_overview_for_trip, trip.name)
         val back = context.getString(R.string.trip_back_to_overview)
 
         try {
@@ -78,9 +77,9 @@ class TripOverviewNavigationTest {
 
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(5_000) {
-                    compose.onAllNodesWithContentDescription(action).fetchSemanticsNodes().size == 1
+                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithContentDescription(action).performClick()
+                compose.onNodeWithText(trip.name).performScrollTo().performClick()
                 val initialProgress = context.getString(R.string.trip_overview_packed_count, 0, 1)
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(initialProgress).fetchSemanticsNodes().size == 1
@@ -115,9 +114,9 @@ class TripOverviewNavigationTest {
 
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(5_000) {
-                    compose.onAllNodesWithContentDescription(action).fetchSemanticsNodes().size == 1
+                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithContentDescription(action).performClick()
+                compose.onNodeWithText(trip.name).performScrollTo().performClick()
                 val temperature = context.getString(R.string.trip_weather_temperatures, 18.5, 10.0)
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(temperature).fetchSemanticsNodes().size == 1

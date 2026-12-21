@@ -1,0 +1,139 @@
+package com.shruti.wanderstow.ui.trips
+
+import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.shruti.wanderstow.R
+import com.shruti.wanderstow.trips.Trip
+import com.shruti.wanderstow.trips.cover.TripCover
+import com.shruti.wanderstow.trips.cover.TripCoverCredit
+import com.shruti.wanderstow.ui.theme.WanderStowTheme
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class TripsScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun activeAndArchivedTripsAppearInSeparateSelectableLists() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val date = LocalDate.of(2027, 7, 17)
+        val active = Trip(UUID.randomUUID(), "Summer weekend", "Wales", date, date.plusDays(2))
+        val archived = active.copy(
+            id = UUID.randomUUID(),
+            name = "Previous weekend",
+            archivedAt = Instant.parse("2027-07-20T12:00:00Z"),
+        )
+        var openedTrip: UUID? = null
+        var editedTrip: UUID? = null
+        compose.setContent {
+            WanderStowTheme {
+                TripsScreen(
+                    state = TripsUiState.Content(listOf(active), listOf(archived)),
+                    onCreateTrip = {},
+                    onEditTrip = { editedTrip = it },
+                    onOpenOverview = { openedTrip = it },
+                    loadCover = { null },
+                )
+            }
+        }
+        val activeTab = compose.onNodeWithText(context.getString(R.string.trips_active))
+        val archivedTab = compose.onNodeWithText(context.getString(R.string.trips_archived))
+        val activeCard = compose.onNodeWithText(active.name)
+
+        activeTab.assertIsSelected()
+        compose.onNodeWithText(active.name).assertIsDisplayed()
+        compose.onNodeWithText(archived.name).assertDoesNotExist()
+
+        archivedTab.performClick().assertIsSelected()
+        compose.onNodeWithText(archived.name).assertIsDisplayed()
+        compose.onNodeWithText(active.name).assertDoesNotExist()
+
+        activeTab.performClick().assertIsSelected()
+        activeCard.assertHasClickAction()
+        compose.onNodeWithText(context.getString(R.string.trip_overview_title)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.trip_itinerary)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.packing_list_title)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.saved_places_title)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.trips_actions_for_trip, active.name))
+            .performClick()
+        compose.onNodeWithText(context.getString(R.string.edit_trip_title)).performClick()
+        compose.runOnIdle {
+            assertEquals(active.id, editedTrip)
+            assertEquals(null, openedTrip)
+        }
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.trips_duration_days, 3, 3))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.trips_view_trip), useUnmergedTree = true)
+            .performTouchInput { click() }
+        compose.runOnIdle { assertEquals(active.id, openedTrip) }
+    }
+
+    @Test
+    fun loadsActiveCoverByDestinationAndShowsItsCredit() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val date = LocalDate.of(2027, 7, 17)
+        val trip = Trip(UUID.randomUUID(), "Summer weekend", "Wales", date, date)
+        val cover = TripCover(
+            Bitmap.createBitmap(16, 9, Bitmap.Config.ARGB_8888),
+            TripCoverCredit(
+                "Welsh landscape", "Example photographer", "https://www.flickr.com/photos/example/123/",
+                "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/",
+            ),
+        )
+        var openedUrl: String? = null
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) {
+                openedUrl = uri
+            }
+        }
+        compose.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                WanderStowTheme {
+                    TripsScreen(
+                        state = TripsUiState.Content(listOf(trip), emptyList()),
+                        onCreateTrip = {},
+                        onEditTrip = {},
+                        onOpenOverview = {},
+                        loadCover = { destination ->
+                            assertEquals(trip.destination, destination)
+                            cover
+                        },
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithContentDescription(context.getString(R.string.trips_cover_photo, trip.destination))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.trips_duration_days, 1, 1))
+            .assertIsDisplayed()
+        val photoCredit = compose.onNodeWithText(context.getString(R.string.trips_photo_credit))
+        photoCredit.assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.trips_actions_for_trip, trip.name)).performClick()
+        photoCredit.performClick()
+        compose.onNodeWithText(context.getString(R.string.trips_photo_creator, cover.credit.creator)).assertIsDisplayed()
+        compose.onNodeWithText(cover.credit.licence).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.trips_photo_source)).performClick()
+        compose.runOnIdle { assertEquals(cover.credit.sourceUrl, openedUrl) }
+    }
+}

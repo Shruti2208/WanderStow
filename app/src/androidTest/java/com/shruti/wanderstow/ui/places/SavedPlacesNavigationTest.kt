@@ -4,9 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -51,9 +49,9 @@ class SavedPlacesNavigationTest {
         val emptyTrip = trip.copy(id = UUID.randomUUID(), name = "Empty places fixture", startDate = trip.endDate)
         val place = SavedPlace(UUID.randomUUID(), trip.id, "Grasmere village", latitude = 54.46051, longitude = -3.02217)
         val otherPlace = place.copy(id = UUID.randomUUID(), name = "Old trailhead")
-        val savedPlacesAction = context.getString(R.string.trips_open_saved_places_for_trip, trip.name)
-        val emptyPlacesAction = context.getString(R.string.trips_open_saved_places_for_trip, emptyTrip.name)
-        val back = context.getString(R.string.trip_back_to_trips)
+        val section = context.getString(R.string.saved_places_title)
+        val back = context.getString(R.string.trip_back_to_overview)
+        val backToTrips = context.getString(R.string.trip_back_to_trips)
         val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, "wanderstow.db").build()
 
         try {
@@ -66,9 +64,10 @@ class SavedPlacesNavigationTest {
 
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(5_000) {
-                    compose.onAllNodesWithContentDescription(savedPlacesAction).fetchSemanticsNodes().size == 1
+                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithContentDescription(savedPlacesAction).performClick()
+                compose.onNodeWithText(trip.name).performScrollTo().performClick()
+                compose.onNodeWithText(section).performScrollTo().performClick()
                 val placeRow = hasText(place.name) and
                     hasText(context.getString(R.string.saved_place_latitude, place.latitude)) and
                     hasText(context.getString(R.string.saved_place_longitude, place.longitude))
@@ -123,7 +122,10 @@ class SavedPlacesNavigationTest {
                 })
                 compose.onNodeWithText(back).performClick()
 
-                compose.onNodeWithContentDescription(emptyPlacesAction).performClick()
+                compose.onNodeWithText(backToTrips).performClick()
+
+                compose.onNodeWithText(emptyTrip.name).performScrollTo().performClick()
+                compose.onNodeWithText(section).performScrollTo().performClick()
                 val emptyMessage = context.getString(R.string.saved_places_empty)
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(emptyMessage).fetchSemanticsNodes().size == 1
@@ -162,7 +164,7 @@ class SavedPlacesNavigationTest {
                 }
                 assertEquals(SavedPlace(saved.id, emptyTrip.id, addedName, latitude, longitude), saved)
                 compose.onNodeWithText(back).performClick()
-                compose.onNodeWithContentDescription(savedPlacesAction).assertIsDisplayed()
+                compose.onNodeWithText(emptyTrip.name).assertIsDisplayed()
             }
         } finally {
             try {

@@ -53,12 +53,17 @@ internal fun TripOfflineReadinessSection(
             if (preparation.isRunning) {
                 OutlinedButton(
                     onClick = onCancelPreparation,
+                    shape = MaterialTheme.shapes.small,
                     enabled = preparation.status != TripPreparationStatus.Cancelling,
                 ) {
                     Text(stringResource(android.R.string.cancel))
                 }
             } else {
-                Button(onClick = onPrepareTrip, enabled = !weatherRefreshing) {
+                Button(
+                    onClick = onPrepareTrip,
+                    enabled = !weatherRefreshing,
+                    shape = MaterialTheme.shapes.small,
+                ) {
                     val label = when {
                         preparation.status == TripPreparationStatus.Interrupted -> R.string.trip_pack_resume
                         preparation.canRetry -> R.string.trip_pack_retry

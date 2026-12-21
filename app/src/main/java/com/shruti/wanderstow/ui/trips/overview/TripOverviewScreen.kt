@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -37,10 +35,10 @@ import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
+import com.shruti.wanderstow.ui.components.TripActionsMenu
 import com.shruti.wanderstow.ui.components.TripPageHeader
+import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
-import com.shruti.wanderstow.ui.theme.CampfireInk
-import com.shruti.wanderstow.ui.theme.TrailOrange
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 import com.shruti.wanderstow.weather.TripWeatherStatus
 import java.time.LocalDate
@@ -78,15 +76,12 @@ private fun TripOverviewScreen(
 ) {
     val content = state as? TripOverviewUiState.Content
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TripPageHeader(content?.trip?.name ?: stringResource(R.string.trip_overview_title), onBack) {
-            if (content != null) {
-                Button(
-                    onClick = onEdit,
-                    colors = ButtonDefaults.buttonColors(containerColor = TrailOrange, contentColor = CampfireInk),
-                ) {
-                    Text(stringResource(R.string.trips_edit_trip))
-                }
-            }
+        TripPageHeader(
+            title = content?.trip?.name ?: stringResource(R.string.trip_overview_title),
+            onBack = onBack,
+            titleStyle = MaterialTheme.typography.headlineSmall,
+        ) {
+            if (content != null) TripActionsMenu(content.trip.name, onEdit, tint = Parchment)
         }
 
         when (state) {
@@ -137,15 +132,6 @@ private fun TripOverviewContent(
             OverviewDetail(if (trip.startDate == trip.endDate) start else stringResource(R.string.trip_overview_dates, start, end))
         }
 
-        TripOfflineReadinessSection(
-            state.offlineReadiness,
-            state.preparation,
-            state.downloadedPlaces,
-            weatherRefreshing = state.weather.status == TripWeatherStatus.Refreshing,
-            onPrepareTrip = onPrepareTrip,
-            onCancelPreparation = onCancelPreparation,
-        )
-
         OverviewSection(R.string.trip_itinerary, onOpenItinerary) {
             if (state.itinerary.isEmpty()) {
                 OverviewDetail(stringResource(R.string.itinerary_empty))
@@ -177,6 +163,15 @@ private fun TripOverviewContent(
             }
         }
         if (state.places.take(3).any { it.amenityType != null }) OpenStreetMapAttribution()
+        TripOfflineReadinessSection(
+            state.offlineReadiness,
+            state.preparation,
+            state.downloadedPlaces,
+            weatherRefreshing = state.weather.status == TripWeatherStatus.Refreshing,
+            onPrepareTrip = onPrepareTrip,
+            onCancelPreparation = onCancelPreparation,
+        )
+
         TripWeatherSection(state.weather, onRefreshWeather, allowRefresh = !state.preparation.isRunning)
     }
 }

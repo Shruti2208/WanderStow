@@ -17,6 +17,8 @@ WanderStow is an offline-first adventure companion for camping and road trips. T
 
 The application ID is `com.shruti.wanderstow`.
 
+Trips automatically look for licensed Flickr landscape photos through [Openverse](https://openverse.org/) using the destination. The app caches loaded covers for offline use and shows a compact card when a matching photo is unavailable.
+
 ## Verify the build
 
 From the repository root, run the debug build, local unit tests, and Android lint:

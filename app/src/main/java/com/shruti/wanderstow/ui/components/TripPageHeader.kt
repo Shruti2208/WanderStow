@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.ui.theme.ForestPine
@@ -35,13 +36,14 @@ internal fun TripPageHeader(
     onBack: () -> Unit,
     @StringRes backLabel: Int = R.string.trip_back_to_trips,
     action: @Composable () -> Unit = {},
-) = TripPageHeader(stringResource(title), onBack, backLabel, action)
+) = TripPageHeader(stringResource(title), onBack, backLabel, action = action)
 
 @Composable
 internal fun TripPageHeader(
     title: String,
     onBack: () -> Unit,
     @StringRes backLabel: Int = R.string.trip_back_to_trips,
+    titleStyle: TextStyle = MaterialTheme.typography.headlineLarge,
     action: @Composable () -> Unit = {},
 ) {
     Column(
@@ -52,6 +54,7 @@ internal fun TripPageHeader(
     ) {
         OutlinedButton(
             onClick = onBack,
+            shape = MaterialTheme.shapes.small,
             modifier = Modifier.padding(bottom = 8.dp),
             border = BorderStroke(1.dp, Parchment.copy(alpha = 0.65f)),
             colors = ButtonDefaults.outlinedButtonColors(
@@ -75,7 +78,7 @@ internal fun TripPageHeader(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineLarge,
+                style = titleStyle,
                 color = Parchment,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
