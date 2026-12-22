@@ -3,6 +3,7 @@ package com.shruti.wanderstow.ui.explore
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shruti.wanderstow.maps.OfflineMapRepository
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.places.amenity.AmenityDiscovery
 import com.shruti.wanderstow.places.amenity.NearbyAmenity
@@ -15,10 +16,17 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -29,9 +37,38 @@ internal class ExploreViewModel @Inject constructor(
     private val savedPlaces: SavedPlaceRepository,
     private val savedStateHandle: SavedStateHandle,
     private val amenityDiscovery: AmenityDiscovery,
+    private val offlineMaps: OfflineMapRepository,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ExploreUiState(query = savedStateHandle[QUERY] ?: ""))
     val uiState = mutableState.asStateFlow()
+
+    val offlineMapStatus = offlineMaps.status
+    val mapFilter = savedStateHandle.getStateFlow(MAP_FILTER, MapPlaceFilter.All)
+
+    fun loadOfflineMap() = offlineMaps.load()
+    fun downloadOfflineMap() = offlineMaps.download()
+    fun pauseOfflineMap() = offlineMaps.pause()
+
+    fun selectMapFilter(filter: MapPlaceFilter) {
+        savedStateHandle[MAP_FILTER] = filter
+    }
+
+    private val mapTripId = savedStateHandle.getStateFlow<String?>(MAP_TRIP_ID, null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val mapPlaces = combine(mapTripId, uiState.map { it.activeTrips }.distinctUntilChanged()) { id, activeTrips ->
+        activeTrips?.firstOrNull { it.id.toString() == id }?.id
+    }.distinctUntilChanged().flatMapLatest { tripId ->
+        if (tripId == null) {
+            flowOf(ExploreMapPlacesUiState())
+        } else {
+            savedPlaces.observePlacesForTrip(tripId)
+                .map { ExploreMapPlacesUiState(tripId, it) }
+                .onStart { emit(ExploreMapPlacesUiState(tripId, isLoading = true)) }
+                .catch { emit(ExploreMapPlacesUiState(tripId, unavailable = true)) }
+        }
+    }
+
     private var searchJob: Job? = null
     private var nearbyJob: Job? = null
 
@@ -84,6 +121,10 @@ internal class ExploreViewModel @Inject constructor(
                 mutableState.update { it.copy(searchStatus = ExploreSearchStatus.Failed) }
             }
         }
+    }
+
+    fun selectMapTrip(tripId: UUID) {
+        savedStateHandle[MAP_TRIP_ID] = tripId.toString()
     }
 
     fun selectNearbyTrip(tripId: UUID) {
@@ -168,5 +209,7 @@ internal class ExploreViewModel @Inject constructor(
 
     private companion object {
         const val QUERY = "query"
+        const val MAP_FILTER = "mapFilter"
+        const val MAP_TRIP_ID = "mapTripId"
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,10 +44,16 @@ import com.shruti.wanderstow.R
 import com.shruti.wanderstow.places.search.PlaceSearchResult
 import java.util.UUID
 
+private enum class ExploreMode(val label: Int) {
+    Map(R.string.explore_map),
+    Search(R.string.explore_by_name),
+    Nearby(R.string.amenity_nearby),
+}
+
 @Composable
 internal fun ExploreRoute(viewModel: ExploreViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var nearby by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableStateOf(ExploreMode.Map) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
             Text(
@@ -55,22 +62,37 @@ internal fun ExploreRoute(viewModel: ExploreViewModel = hiltViewModel()) {
                 modifier = Modifier.semantics { heading() },
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = !nearby,
-                    onClick = { nearby = false },
-                    label = { Text(stringResource(R.string.explore_by_name)) },
-                )
-                FilterChip(
-                    selected = nearby,
-                    onClick = { nearby = true },
-                    label = { Text(stringResource(R.string.amenity_nearby)) },
-                )
+                ExploreMode.entries.forEach { option ->
+                    FilterChip(
+                        selected = mode == option,
+                        onClick = { mode = option },
+                        label = { Text(stringResource(option.label)) },
+                    )
+                }
             }
         }
-        if (nearby) {
-            NearbyAmenitiesScreen(state, viewModel::selectNearbyTrip, viewModel::findAmenities, viewModel::saveAmenity)
-        } else {
-            ExploreScreen(
+        when (mode) {
+            ExploreMode.Map -> {
+                val mapPlaces by viewModel.mapPlaces.collectAsStateWithLifecycle(ExploreMapPlacesUiState())
+                val mapFilter by viewModel.mapFilter.collectAsStateWithLifecycle()
+                val offlineMapStatus by viewModel.offlineMapStatus.collectAsStateWithLifecycle()
+                LaunchedEffect(viewModel) { viewModel.loadOfflineMap() }
+                ExploreMapContent(
+                    state = state,
+                    mapPlaces = mapPlaces,
+                    onSelectTrip = viewModel::selectMapTrip,
+                    filter = mapFilter,
+                    onSelectFilter = viewModel::selectMapFilter,
+                    offlineMapStatus = offlineMapStatus,
+                    onDownloadMap = viewModel::downloadOfflineMap,
+                    onPauseDownload = viewModel::pauseOfflineMap,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            }
+            ExploreMode.Nearby -> NearbyAmenitiesScreen(
+                state, viewModel::selectNearbyTrip, viewModel::findAmenities, viewModel::saveAmenity,
+            )
+            ExploreMode.Search -> ExploreScreen(
                 state = state,
                 onQueryChange = viewModel::updateQuery,
                 onSearch = viewModel::search,

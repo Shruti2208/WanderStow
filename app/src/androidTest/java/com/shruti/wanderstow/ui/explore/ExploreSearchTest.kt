@@ -20,6 +20,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.data.local.WanderStowDatabase
+import com.shruti.wanderstow.maps.OfflineMapRepository
 import com.shruti.wanderstow.places.amenity.AmenityDiscovery
 import com.shruti.wanderstow.places.amenity.AmenityType
 import com.shruti.wanderstow.places.amenity.NearbyAmenity
@@ -88,13 +89,19 @@ class ExploreSearchTest {
                 trips.createTrip(archivedTrip)
             }
             val factory = viewModelFactory {
-                initializer { ExploreViewModel(search, trips, savedPlaces, SavedStateHandle(), discovery) }
+                initializer {
+                    ExploreViewModel(
+                        search, trips, savedPlaces, SavedStateHandle(), discovery,
+                        OfflineMapRepository(context.applicationContext),
+                    )
+                }
             }
             val viewModel = compose.runOnIdle {
                 ViewModelProvider.create(store, factory)[ExploreViewModel::class]
             }
             compose.setContent { WanderStowTheme { ExploreRoute(viewModel) } }
 
+            compose.onNodeWithText(context.getString(R.string.explore_by_name)).performClick()
             val field = hasSetTextAction() and hasText(context.getString(R.string.explore_search_label))
             compose.onNode(field).performTextReplacement("  Grasmere, Cumbria  ")
             compose.onNodeWithText(context.getString(R.string.explore_search_action)).performClick()

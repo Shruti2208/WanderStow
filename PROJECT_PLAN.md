@@ -66,9 +66,21 @@ Force-stopping a subsequent refresh and cold-launching in airplane mode with no 
 
 The debug build, local unit tests, lint, and all 51 emulator tests passed, including cancellation, cache preservation, and resuming only the unfinished component after reopening Room.
 
+## Milestone 7 · Maps
+
+- [x] Show each active trip’s saved places as tappable pins in MapLibre.
+- [x] Filter pins by campsite, parking, facilities, or other saved places.
+- [x] Download one Grasmere region on request. MapLibre keeps completed resources and paused progress in its local offline database.
+- [x] Verify pins, filters, and a cold launch in airplane mode on the emulator.
+
+Grasmere uses the OpenFreeMap Liberty style at download zoom levels 11–15. The app identifies itself in the User-Agent, limits concurrency to four requests, and bounds the download to 3,000 tiles and 50 MB under the [OpenFreeMap terms](https://openfreemap.org/tos/).
+
+On the Android 16 emulator, the saved Grasmere map rendered and panned after a force-stop and cold launch in airplane mode with Wi-Fi off. On the full map, a saved parking pin opened its details, disappeared under **Campsites**, and returned under **All**. The active test trips had no saved pins inside the downloaded region.
+
+The debug build and lint passed after correcting the MapLibre initialization order. The Milestone 7 unit tests and debug test APK build also passed.
+
 ## Later milestones
 
-- **7 · Maps** — Add MapLibre, place markers and filters, and a permitted map region that renders after an offline cold launch.
 - **8 · Journey recording** — Implement user-started GPS recording with pause, resume, stop, an ongoing notification, and recovery of saved points.
 - **9 · Travel journal** — Add offline notes and photos with optional location tags and a trip timeline.
 - **10 · Advanced Android** — Add widgets, reminders and deep links, adaptive layouts, accessibility checks, and backup and restore.

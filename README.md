@@ -6,7 +6,7 @@ WanderStow is an offline-first adventure companion for camping and road trips. T
 
 ## Project status
 
-**Milestone 6 · Offline trip packs complete.** Open **Trip overview** and tap **Prepare trip** to save Weather and nearby Places for offline use. The overview shows download progress and readiness for each component. You can cancel, retry, or resume an interrupted preparation. See the [project plan](PROJECT_PLAN.md#milestone-6--offline-trip-packs) for the verification details.
+**Milestone 7 · Maps complete.** In **Explore → Map**, choose a trip and filter its saved pins by category. Open **Offline map** to download Grasmere, then select **Open saved map** when it’s ready. See the [project plan](PROJECT_PLAN.md#milestone-7--maps) for the emulator checks.
 
 ## Run locally
 
