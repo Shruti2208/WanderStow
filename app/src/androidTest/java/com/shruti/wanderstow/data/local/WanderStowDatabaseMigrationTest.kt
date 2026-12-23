@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.itinerary.data.local.ItineraryItemEntity
 import com.shruti.wanderstow.itinerary.data.local.toItineraryItem
+import com.shruti.wanderstow.journey.data.JourneyPointEntity
 import com.shruti.wanderstow.offline.data.local.PlacesPackEntity
 import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.packing.data.local.PackingListItemEntity
@@ -220,6 +221,36 @@ class WanderStowDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migratingFromVersionNinePreservesTripsAndEnablesJourneyRecording() = runBlocking {
+        withMigratedDatabase(fromVersion = 9, seed = { seedTrips() }) { database ->
+            assertTripsPreserved(database)
+            val journeys = database.journeyDao()
+            assertEquals(null, journeys.observeLatest().first())
+            val journey = requireNotNull(journeys.startOrResume(null, now = 1_000))
+            assertEquals(journey, journeys.observeLatest().first()?.journey)
+        }
+    }
+
+    @Test
+    fun migratingFromVersionTenPreservesRecordingAndPointTimestamps() = runBlocking {
+        withMigratedDatabase(fromVersion = 10, seed = {
+            insertOrThrow("journeys", null, contentValuesOf(
+                "id" to 2L, "startedAtMillis" to 1_000L, "endedAtMillis" to 3_000L,
+                "elapsedMillis" to 1_500L, "segment" to 1,
+            ))
+            insertOrThrow("journey_points", null, contentValuesOf(
+                "id" to 4L, "journeyId" to 2L, "segment" to 1,
+                "recordedAtMillis" to 2_500L, "latitude" to 54.46, "longitude" to -3.02,
+            ))
+        }) { database ->
+            val journey = requireNotNull(database.journeyDao().observeLatest().first())
+            assertEquals(2L, journey.journey.id)
+            assertEquals(false, journey.journey.imported)
+            assertEquals(listOf(JourneyPointEntity(2L, 1, 2_500L, 54.46, -3.02, id = 4)), journey.points)
+        }
+    }
+
     private suspend fun withMigratedDatabase(
         fromVersion: Int,
         seed: SQLiteDatabase.() -> Unit,
@@ -236,7 +267,7 @@ class WanderStowDatabaseMigrationTest {
             // Opening through the app's Room database exercises migration registration and validation.
             val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, name).build()
             try {
-                assertEquals(9, database.openHelper.readableDatabase.version)
+                assertEquals(11, database.openHelper.readableDatabase.version)
                 verify(database)
             } finally {
                 database.close()

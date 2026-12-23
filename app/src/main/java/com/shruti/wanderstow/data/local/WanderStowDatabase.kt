@@ -5,6 +5,9 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.shruti.wanderstow.itinerary.data.local.ItineraryItemDao
 import com.shruti.wanderstow.itinerary.data.local.ItineraryItemEntity
+import com.shruti.wanderstow.journey.data.JourneyDao
+import com.shruti.wanderstow.journey.data.JourneyEntity
+import com.shruti.wanderstow.journey.data.JourneyPointEntity
 import com.shruti.wanderstow.offline.data.local.DownloadedAmenityEntity
 import com.shruti.wanderstow.offline.data.local.PlacesPackDao
 import com.shruti.wanderstow.offline.data.local.PlacesPackEntity
@@ -29,8 +32,10 @@ import com.shruti.wanderstow.weather.data.local.ForecastEntity
         PlacesPackEntity::class,
         DownloadedAmenityEntity::class,
         PreparationCheckpointEntity::class,
+        JourneyEntity::class,
+        JourneyPointEntity::class,
     ],
-    version = 9,
+    version = 11,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -41,6 +46,8 @@ import com.shruti.wanderstow.weather.data.local.ForecastEntity
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 internal abstract class WanderStowDatabase : RoomDatabase() {
@@ -50,5 +57,6 @@ internal abstract class WanderStowDatabase : RoomDatabase() {
     abstract fun savedPlaceDao(): SavedPlaceDao
     abstract fun forecastDao(): ForecastDao
     abstract fun placesPackDao(): PlacesPackDao
+    abstract fun journeyDao(): JourneyDao
     abstract fun preparationCheckpointDao(): PreparationCheckpointDao
 }

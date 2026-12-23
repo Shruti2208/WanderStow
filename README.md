@@ -8,6 +8,14 @@ WanderStow is an offline-first adventure companion for camping and road trips. T
 
 **Milestone 7 · Maps complete.** In **Explore → Map**, choose a trip and filter its saved pins by category. Open **Offline map** to download Grasmere, then select **Open saved map** when it’s ready. See the [project plan](PROJECT_PLAN.md#milestone-7--maps) for the emulator checks.
 
+**Milestone 8 · Journey recording complete.** Open **Field → Start recording** and allow precise location. Use **Pause**, **Resume**, or **Stop and save** in Field. The ongoing notification returns you to the recording controls. If recording is interrupted, reopen Field to recover the saved points and resume or finish the journey.
+
+- **Preview routes.** Field shows GPS points, elapsed time, and distance. MapLibre draws each recording segment separately, and distance excludes the gaps between segments.
+- **Manage saved journeys.** Open an older recording or imported track from **Saved journeys**. Search by name or date, sort by newest saved, oldest saved, or longest distance, and rename or delete journeys from their details. Delete asks for confirmation.
+- **Exchange GPX files.** Use **Field → Saved journeys → Import GPX** to save tracks from a file. Use **Export GPX** in a journey’s details to save a copy or **Share GPX** to open the Android share sheet. GPX files preserve segment boundaries and available point timestamps, and exported and shared files use the saved journey name.
+
+See the [Milestone 8 checks](PROJECT_PLAN.md#milestone-8--journey-recording) for emulator coverage.
+
 ## Run locally
 
 1. Clone the repository and open its root folder in Android Studio Rabbit 3 or a compatible newer version.

@@ -13,6 +13,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -30,6 +31,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.ui.explore.ExploreRoute
+import com.shruti.wanderstow.ui.field.FieldRoute
+import com.shruti.wanderstow.ui.field.JOURNEY_ID_ARGUMENT
+import com.shruti.wanderstow.ui.field.SavedJourneyRoute
 import com.shruti.wanderstow.ui.itinerary.ITINERARY_ITEM_ID_ARGUMENT
 import com.shruti.wanderstow.ui.itinerary.ItineraryRoute
 import com.shruti.wanderstow.ui.itinerary.form.ItineraryItemFormRoute
@@ -67,6 +71,9 @@ private const val SAVED_PLACES_ROUTE = "$SAVED_PLACES_PREFIX/{$TRIP_ID_ARGUMENT}
 private const val ADD_SAVED_PLACE_ROUTE = "$SAVED_PLACES_ROUTE/add"
 private const val EDIT_SAVED_PLACE_ROUTE = "$SAVED_PLACES_ROUTE/items/{$SAVED_PLACE_ID_ARGUMENT}/edit"
 
+private const val SAVED_JOURNEY_PREFIX = "field/journeys"
+private const val SAVED_JOURNEY_ROUTE = "$SAVED_JOURNEY_PREFIX/{$JOURNEY_ID_ARGUMENT}"
+
 private enum class TopLevelDestination(
     val route: String,
     @get:StringRes val label: Int,
@@ -74,15 +81,36 @@ private enum class TopLevelDestination(
 ) {
     Trips("trips", R.string.nav_trips, R.drawable.ic_nav_trips),
     Explore("explore", R.string.nav_explore, R.drawable.ic_nav_explore),
+    Field("field", R.string.field_title, R.drawable.ic_journey_recording),
     Journal("journal", R.string.nav_journal, R.drawable.ic_nav_journal),
     Settings("settings", R.string.nav_settings, R.drawable.ic_nav_settings),
 }
 
 @Composable
-internal fun WanderStowApp() {
+internal fun WanderStowApp(
+    openField: Boolean = false,
+    onFieldOpened: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    fun navigateTo(destination: TopLevelDestination) {
+        navController.navigate(destination.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    LaunchedEffect(openField, currentDestination) {
+        if (openField && currentDestination != null) {
+            when (currentDestination.route) {
+                TopLevelDestination.Field.route -> Unit
+                SAVED_JOURNEY_ROUTE -> navController.popBackStack(TopLevelDestination.Field.route, inclusive = false)
+                else -> navigateTo(TopLevelDestination.Field)
+            }
+        }
+    }
     val tabColors = NavigationBarItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.onTertiary,
         selectedTextColor = Parchment,
@@ -102,15 +130,7 @@ internal fun WanderStowApp() {
                             selected = currentDestination?.hierarchy?.any {
                                 it.route == destination.route
                             } == true,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navigateTo(destination) },
                             icon = {
                                 Icon(
                                     painter = painterResource(destination.icon),
@@ -149,9 +169,22 @@ internal fun WanderStowApp() {
                                 },
                             )
                         TopLevelDestination.Explore -> ExploreRoute()
+                        TopLevelDestination.Field -> FieldRoute(
+                            onOpenJourney = { journeyId ->
+                                navController.navigate("$SAVED_JOURNEY_PREFIX/$journeyId") { launchSingleTop = true }
+                            },
+                            openRecordingControls = openField && currentDestination?.route == destination.route,
+                            onRecordingControlsOpened = onFieldOpened,
+                        )
                         else -> DestinationPlaceholder(destination.label)
                     }
                 }
+            }
+            composable(
+                route = SAVED_JOURNEY_ROUTE,
+                arguments = listOf(navArgument(JOURNEY_ID_ARGUMENT) { type = NavType.LongType }),
+            ) {
+                SavedJourneyRoute(onBack = { navController.popBackStack() })
             }
             composable(CREATE_TRIP_ROUTE) {
                 TripFormRoute(onClose = { navController.popBackStack() })

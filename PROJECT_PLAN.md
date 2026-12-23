@@ -79,9 +79,25 @@ On the Android 16 emulator, the saved Grasmere map rendered and panned after a f
 
 The debug build and lint passed after correcting the MapLibre initialization order. The Milestone 7 unit tests and debug test APK build also passed.
 
+## Milestone 8 · Journey recording
+
+- [x] Record GPS from Field with a foreground service and an ongoing notification that returns to the recording controls. Pause, resume, and stop from Field.
+- [x] Save GPS points and elapsed time in Room. Recover an interrupted journey after relaunch and resume it or stop to keep the saved points.
+- [x] Preview current and saved routes in MapLibre, with **Fit route** to restore the route view. Keep recording segments separate in the preview and count distance only between consecutive fixes in the same segment.
+- [x] Reopen recordings and imported tracks from **Saved journeys**. Search by name or date and sort by newest saved, oldest saved, or longest distance.
+- [x] Rename from the saved journey detail screen and show the updated name in the list and future GPX files. Confirm deletion before removing the journey and its points from Room.
+- [x] Import GPX via the system file picker, saving each track as a separate journey. Export to a chosen file or share a GPX attachment through the Android share sheet. Preserve segment boundaries and existing point timestamps. Imported points without timestamps stay untimed.
+
+On the Android 16 emulator, approximate location kept recording idle and precise location allowed simulated GPS fixes. Screen-off recording, notification navigation, pause and resume, and force-stop recovery were verified. A saved route reopened in airplane mode using cached map data. A simulated pause gap held the distance at 65 m, and the next recorded leg brought it to 130 m in both saved views.
+
+Emulator checks also covered reopening older journeys, rename, search, sort, delete confirmation and cancellation, and GPX import, export, and share. The shared test track retained its name, two segments, and ten timestamps. The imported track remained available after relaunch.
+
+The final walkthrough repeated screen-off recording, force-stop recovery, and the distance check, then renamed a disposable journey, inspected its two-segment GPX through the share sheet, and checked both delete cancellation and confirmation.
+
+The final regression passed the debug build, lint, all 22 JVM tests, and all 67 Android instrumentation tests. The Android suite covered Room upgrades through schema 11, including preservation of existing journey points and timestamps, plus journey recovery, distance, rename, deletion, and GPX import, export, and sharing.
+
 ## Later milestones
 
-- **8 · Journey recording** — Implement user-started GPS recording with pause, resume, stop, an ongoing notification, and recovery of saved points.
 - **9 · Travel journal** — Add offline notes and photos with optional location tags and a trip timeline.
 - **10 · Advanced Android** — Add widgets, reminders and deep links, adaptive layouts, accessibility checks, and backup and restore.
 - **11 · Production readiness** — Measure startup and scrolling, add Baseline Profiles and integration coverage, and evaluate crash reporting and feature flags.
