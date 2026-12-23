@@ -3,6 +3,7 @@ package com.shruti.wanderstow.data.local
 import android.content.Context
 import androidx.room.Room
 import com.shruti.wanderstow.itinerary.data.local.ItineraryItemDao
+import com.shruti.wanderstow.journal.data.local.JournalNoteDao
 import com.shruti.wanderstow.journey.data.JourneyDao
 import com.shruti.wanderstow.offline.data.local.PlacesPackDao
 import com.shruti.wanderstow.offline.data.local.PreparationCheckpointDao
@@ -44,6 +45,9 @@ internal object DatabaseModule {
 
     @Provides
     fun providePlacesPackDao(database: WanderStowDatabase): PlacesPackDao = database.placesPackDao()
+
+    @Provides
+    fun provideJournalNoteDao(database: WanderStowDatabase): JournalNoteDao = database.journalNoteDao()
 
     @Provides
     fun provideJourneyDao(database: WanderStowDatabase): JourneyDao = database.journeyDao()

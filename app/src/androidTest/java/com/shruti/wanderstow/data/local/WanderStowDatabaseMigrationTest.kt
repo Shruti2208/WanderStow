@@ -9,6 +9,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.itinerary.data.local.ItineraryItemEntity
 import com.shruti.wanderstow.itinerary.data.local.toItineraryItem
+import com.shruti.wanderstow.journal.data.JournalPhotoStore
+import com.shruti.wanderstow.journal.data.JournalRepository
+import com.shruti.wanderstow.journal.data.JournalTestFiles
 import com.shruti.wanderstow.journey.data.JourneyPointEntity
 import com.shruti.wanderstow.offline.data.local.PlacesPackEntity
 import com.shruti.wanderstow.packing.PackingListItem
@@ -251,6 +254,65 @@ class WanderStowDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migratingFromVersionElevenPreservesTripsAndJourneyDataAndAddsTripJournals() = runBlocking {
+        withMigratedDatabase(fromVersion = 11, seed = {
+            seedTrips()
+            insertOrThrow("journeys", null, contentValuesOf(
+                "id" to 2L, "startedAtMillis" to 1_000L, "endedAtMillis" to 3_000L,
+                "elapsedMillis" to 1_500L, "segment" to 1, "imported" to 1, "name" to "Grasmere walk",
+            ))
+            insertOrThrow("journey_points", null, contentValuesOf(
+                "id" to 4L, "journeyId" to 2L, "segment" to 1,
+                "recordedAtMillis" to 2_500L, "latitude" to 54.46, "longitude" to -3.02,
+                "recordedAtSubMillisNanos" to 123,
+            ))
+        }) { database ->
+            assertTripsPreserved(database)
+            val journey = requireNotNull(database.journeyDao().observeSavedJourney(2L).first())
+            assertEquals("Grasmere walk", journey.journey.name)
+            assertTrue(journey.journey.imported)
+            assertEquals(123, journey.points.single().recordedAtSubMillisNanos)
+
+            JournalTestFiles(instrumentation.targetContext).use { files ->
+                val journal = JournalRepository(database.journalNoteDao(), JournalPhotoStore(files.context))
+                val older = Instant.parse("2027-07-17T08:00:00Z")
+                val newer = older.plusSeconds(60)
+                assertTrue(journal.observeNotes(active.id).first().isEmpty())
+                journal.addNote(active.id, "  Arrived at camp  ", newer)
+                journal.addNote(active.id, "Packed the car", older)
+                journal.addNote(active.id, "Pitched the tent", newer)
+                journal.addNote(archived.id, "Past trip", newer)
+
+                val notes = journal.observeNotes(active.id).first()
+                assertEquals(listOf("Pitched the tent", "Arrived at camp", "Packed the car"), notes.map { it.body })
+                assertEquals(listOf(newer, newer, older), notes.map { it.createdAt })
+                assertEquals("Past trip", journal.observeNotes(archived.id).first().single().body)
+            }
+        }
+    }
+
+    @Test
+    fun migratingFromVersionTwelvePreservesExistingTextNotes() = runBlocking {
+        val createdAt = Instant.parse("2027-07-17T08:00:00Z")
+        withMigratedDatabase(fromVersion = 12, seed = {
+            seedTrips()
+            insertOrThrow("journal_notes", null, contentValuesOf(
+                "id" to 12L, "trip_id" to active.id.toString(), "body" to "First day at camp",
+                "created_at_millis" to createdAt.toEpochMilli(),
+            ))
+        }) { database ->
+            JournalTestFiles(instrumentation.targetContext).use { files ->
+                val journal = JournalRepository(database.journalNoteDao(), JournalPhotoStore(files.context))
+                val notes = journal.observeNotes(active.id).first()
+                assertEquals("First day at camp", notes.single().body)
+                assertEquals(createdAt, notes.single().createdAt)
+                assertEquals(null, notes.single().locationTag)
+                assertTrue(notes.single().photoIds.isEmpty())
+            }
+        }
+    }
+
     private suspend fun withMigratedDatabase(
         fromVersion: Int,
         seed: SQLiteDatabase.() -> Unit,
@@ -267,7 +329,7 @@ class WanderStowDatabaseMigrationTest {
             // Opening through the app's Room database exercises migration registration and validation.
             val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, name).build()
             try {
-                assertEquals(11, database.openHelper.readableDatabase.version)
+                assertEquals(13, database.openHelper.readableDatabase.version)
                 verify(database)
             } finally {
                 database.close()

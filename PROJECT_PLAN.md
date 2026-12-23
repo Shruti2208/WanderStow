@@ -96,9 +96,18 @@ The final walkthrough repeated screen-off recording, force-stop recovery, and th
 
 The final regression passed the debug build, lint, all 22 JVM tests, and all 67 Android instrumentation tests. The Android suite covered Room upgrades through schema 11, including preservation of existing journey points and timestamps, plus journey recovery, distance, rename, deletion, and GPX import, export, and sharing.
 
+## Milestone 9 · Travel journal
+
+- [x] Save offline notes to a trip and show them newest first. Open a journal from the Journal tab or Trip overview, and revisit archived trip journals from the Journal tab.
+- [x] Attach up to six photos through the Android photo picker and keep app-managed copies for offline viewing. Add an optional place-name tag and show it alongside the photos and note in the timeline.
+- [x] Verify the real photo picker and a cold relaunch in airplane mode on the emulator.
+
+On the Android 16 emulator, with airplane mode enabled, Wi-Fi off, and no active network, a test entry was saved with a photo selected through the Android photo picker and the location tag **Easedale Tarn**. The source photo was removed and WanderStow was force-stopped. A cold relaunch with the emulator still offline showed the note, the attached photo, and the location tag in the same trip timeline.
+
+The debug app and test APK builds passed. All 15 focused emulator tests passed without an active network. They covered Room migrations through schema 13, including existing text notes, plus attachment persistence and cleanup, trip isolation, and journal navigation.
+
 ## Later milestones
 
-- **9 · Travel journal** — Add offline notes and photos with optional location tags and a trip timeline.
 - **10 · Advanced Android** — Add widgets, reminders and deep links, adaptive layouts, accessibility checks, and backup and restore.
 - **11 · Production readiness** — Measure startup and scrolling, add Baseline Profiles and integration coverage, and evaluate crash reporting and feature flags.
 - **12 · Release and documentation** — Set up CI, verify a signed release build, and publish the project documentation, screenshots, and demonstration video.

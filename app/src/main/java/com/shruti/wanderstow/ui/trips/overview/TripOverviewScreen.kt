@@ -53,11 +53,12 @@ internal fun TripOverviewRoute(
     onOpenItinerary: () -> Unit,
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
+    onOpenJournal: () -> Unit,
     viewModel: TripOverviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TripOverviewScreen(
-        state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces,
+        state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
         viewModel::refreshWeather, viewModel::prepareTrip, viewModel::cancelPreparation,
     )
 }
@@ -70,6 +71,7 @@ private fun TripOverviewScreen(
     onOpenItinerary: () -> Unit,
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
+    onOpenJournal: () -> Unit,
     onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
@@ -92,7 +94,7 @@ private fun TripOverviewScreen(
             )
             is TripOverviewUiState.Content ->
                 TripOverviewContent(
-                    state, onOpenItinerary, onOpenPacking, onOpenPlaces,
+                    state, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
                     onRefreshWeather, onPrepareTrip, onCancelPreparation,
                 )
         }
@@ -105,6 +107,7 @@ private fun TripOverviewContent(
     onOpenItinerary: () -> Unit,
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
+    onOpenJournal: () -> Unit,
     onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
@@ -163,6 +166,7 @@ private fun TripOverviewContent(
             }
         }
         if (state.places.take(3).any { it.amenityType != null }) OpenStreetMapAttribution()
+        OverviewSection(R.string.journal_timeline_title, onOpenJournal) {}
         TripOfflineReadinessSection(
             state.offlineReadiness,
             state.preparation,
@@ -234,6 +238,7 @@ private fun TripOverviewPreview() {
             onOpenItinerary = {},
             onOpenPacking = {},
             onOpenPlaces = {},
+            onOpenJournal = {},
             onRefreshWeather = {},
             onPrepareTrip = {},
             onCancelPreparation = {},

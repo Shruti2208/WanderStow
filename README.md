@@ -16,6 +16,10 @@ WanderStow is an offline-first adventure companion for camping and road trips. T
 
 See the [Milestone 8 checks](PROJECT_PLAN.md#milestone-8--journey-recording) for emulator coverage.
 
+**Milestone 9 · Travel journal complete.** Open **Journal → select a trip** or **Trip overview → Trip journal**. Select **Add note** to write a note, attach up to six photos, and add an optional place-name tag. The journal stores its own copies of photos for offline viewing. The timeline shows entries newest first, and archived trips remain available from Journal.
+
+On the Android 16 emulator, a photo selected through the Android photo picker and its location tag were visible after a cold relaunch in airplane mode with Wi-Fi off. See the [Milestone 9 checks](PROJECT_PLAN.md#milestone-9--travel-journal) for the walkthrough.
+
 ## Run locally
 
 1. Clone the repository and open its root folder in Android Studio Rabbit 3 or a compatible newer version.

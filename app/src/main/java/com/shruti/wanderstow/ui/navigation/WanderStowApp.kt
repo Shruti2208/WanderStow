@@ -37,6 +37,8 @@ import com.shruti.wanderstow.ui.field.SavedJourneyRoute
 import com.shruti.wanderstow.ui.itinerary.ITINERARY_ITEM_ID_ARGUMENT
 import com.shruti.wanderstow.ui.itinerary.ItineraryRoute
 import com.shruti.wanderstow.ui.itinerary.form.ItineraryItemFormRoute
+import com.shruti.wanderstow.ui.journal.JournalTimelineRoute
+import com.shruti.wanderstow.ui.journal.JournalTripsRoute
 import com.shruti.wanderstow.ui.packing.PACKING_ITEM_ID_ARGUMENT
 import com.shruti.wanderstow.ui.packing.PackingListRoute
 import com.shruti.wanderstow.ui.packing.form.PackingItemFormRoute
@@ -70,6 +72,9 @@ private const val SAVED_PLACES_PREFIX = "trips/places"
 private const val SAVED_PLACES_ROUTE = "$SAVED_PLACES_PREFIX/{$TRIP_ID_ARGUMENT}"
 private const val ADD_SAVED_PLACE_ROUTE = "$SAVED_PLACES_ROUTE/add"
 private const val EDIT_SAVED_PLACE_ROUTE = "$SAVED_PLACES_ROUTE/items/{$SAVED_PLACE_ID_ARGUMENT}/edit"
+
+private const val JOURNAL_TIMELINE_PREFIX = "journal/trips"
+private const val JOURNAL_TIMELINE_ROUTE = "$JOURNAL_TIMELINE_PREFIX/{$TRIP_ID_ARGUMENT}"
 
 private const val SAVED_JOURNEY_PREFIX = "field/journeys"
 private const val SAVED_JOURNEY_ROUTE = "$SAVED_JOURNEY_PREFIX/{$JOURNEY_ID_ARGUMENT}"
@@ -176,7 +181,12 @@ internal fun WanderStowApp(
                             openRecordingControls = openField && currentDestination?.route == destination.route,
                             onRecordingControlsOpened = onFieldOpened,
                         )
-                        else -> DestinationPlaceholder(destination.label)
+                        TopLevelDestination.Journal -> JournalTripsRoute(
+                            onOpenTrip = { tripId ->
+                                navController.navigate("$JOURNAL_TIMELINE_PREFIX/$tripId") { launchSingleTop = true }
+                            },
+                        )
+                        TopLevelDestination.Settings -> DestinationPlaceholder(destination.label)
                     }
                 }
             }
@@ -209,8 +219,24 @@ internal fun WanderStowApp(
                     onOpenPacking = {
                         navController.navigate("$PACKING_LIST_PREFIX/$tripId") { launchSingleTop = true }
                     },
+                    onOpenJournal = {
+                        navController.navigate("$JOURNAL_TIMELINE_PREFIX/$tripId") { launchSingleTop = true }
+                    },
                     onOpenPlaces = {
                         navController.navigate("$SAVED_PLACES_PREFIX/$tripId") { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(
+                route = JOURNAL_TIMELINE_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) {
+                JournalTimelineRoute(
+                    onBack = { navController.popBackStack() },
+                    backLabel = if (navController.previousBackStackEntry?.destination?.route == TRIP_OVERVIEW_ROUTE) {
+                        R.string.trip_back_to_overview
+                    } else {
+                        R.string.journal_back_to_trips
                     },
                 )
             }

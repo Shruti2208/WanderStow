@@ -3,6 +3,26 @@
     <string name="nav_trips">Trips</string>
     <string name="nav_explore">Explore</string>
     <string name="nav_journal">Journal</string>
+    <string name="journal_timeline_title">Trip journal</string>
+    <string name="journal_back_to_trips">Back to Journal</string>
+    <string name="journal_no_trips">Create a trip to start a journal.</string>
+    <string name="journal_loading">Loading journal…</string>
+    <string name="journal_unavailable">This trip journal is unavailable.</string>
+    <string name="journal_empty">No notes yet.</string>
+    <string name="journal_add_note">Add note</string>
+    <string name="journal_note">Note</string>
+    <string name="journal_location_tag">Location tag (optional)</string>
+    <string name="journal_tagged_location">Location · %1$s</string>
+    <string name="journal_add_photo">Add photo</string>
+    <string name="journal_remove_photo">Remove photo %1$d</string>
+    <string name="journal_photo_description">Journal photo %1$d</string>
+    <string name="journal_photo_loading">Loading photo…</string>
+    <string name="journal_photo_unavailable">Photo unavailable</string>
+    <string name="journal_photo_importing">Copying photo…</string>
+    <string name="journal_photo_import_failed">Couldn’t attach this photo. Choose an available image under 25 MB.</string>
+    <string name="journal_save_note">Save note</string>
+    <string name="journal_saving">Saving…</string>
+    <string name="journal_save_failed">Couldn’t save the note. Try again.</string>
     <string name="nav_settings">Settings</string>
 
     <string name="trip_sample_label">Sample trip</string>
