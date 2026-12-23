@@ -40,6 +40,7 @@ import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.ui.components.TripActionsMenu
 import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.explore.OfflineMapViewModel
+import com.shruti.wanderstow.ui.trips.reminder.TripReminderSection
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
@@ -67,6 +68,7 @@ internal fun TripOverviewRoute(
     TripOverviewScreen(
         state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
         viewModel::refreshWeather, viewModel::prepareTrip, viewModel::cancelPreparation,
+        reminder = { trip -> TripReminderSection(trip) },
     ) {
         TripOfflineMapReadiness(mapStatus, mapViewModel::download, mapViewModel::pause, onOpenOfflineMap)
     }
@@ -84,6 +86,7 @@ private fun TripOverviewScreen(
     onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
+    reminder: @Composable (Trip) -> Unit = {},
     offlineMap: @Composable () -> Unit,
 ) {
     val content = state as? TripOverviewUiState.Content
@@ -105,7 +108,7 @@ private fun TripOverviewScreen(
                 TripOverviewContent(
                     state, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
                     onRefreshWeather, onPrepareTrip, onCancelPreparation,
-                    offlineMap,
+                    reminder, offlineMap,
                 )
         }
     }
@@ -121,6 +124,7 @@ private fun TripOverviewContent(
     onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
+    reminder: @Composable (Trip) -> Unit,
     offlineMap: @Composable () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -145,6 +149,8 @@ private fun TripOverviewContent(
             Text(trip.destination, style = MaterialTheme.typography.titleLarge)
             OverviewDetail(if (trip.startDate == trip.endDate) start else stringResource(R.string.trip_overview_dates, start, end))
         }
+
+        if (!trip.startDate.isBefore(LocalDate.now())) reminder(trip)
 
         OverviewSection(R.string.trip_itinerary, onOpenItinerary) {
             if (state.itinerary.isEmpty()) {

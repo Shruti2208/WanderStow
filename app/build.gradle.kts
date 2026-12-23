@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.androidx.hilt.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.hilt.android)
     implementation(libs.maplibre.android)
     implementation(libs.okhttp)
