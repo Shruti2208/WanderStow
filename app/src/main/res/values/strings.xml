@@ -24,6 +24,11 @@
     <string name="journal_saving">Saving…</string>
     <string name="journal_save_failed">Couldn’t save the note. Try again.</string>
     <string name="nav_settings">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_system">System</string>
+    <string name="settings_appearance_light">Light</string>
+    <string name="settings_appearance_dark">Dark</string>
+    <string name="settings_appearance_save_failed">Couldn’t save your appearance preference. Try again.</string>
 
     <string name="trip_sample_label">Sample trip</string>
     <string name="trip_lake_district">Lake District</string>
@@ -41,6 +46,9 @@
     <string name="trip_itinerary">Itinerary</string>
     <string name="trip_back_to_trips">Back to trips</string>
     <string name="trip_back_to_overview">Back to overview</string>
+    <string name="trip_back_to_itinerary">Back to itinerary</string>
+    <string name="trip_back_to_packing">Back to packing list</string>
+    <string name="trip_back_to_saved_places">Back to saved places</string>
     <string name="trip_overview_title">Trip overview</string>
     <string name="trips_open_details">Open trip details</string>
     <string name="trips_actions_for_trip">More options for %1$s</string>
@@ -55,6 +63,8 @@
     <string name="saved_place_longitude">Longitude %1$.6f°</string>
     <string name="saved_place_add">Add place</string>
     <string name="saved_place_add_title">Add saved place</string>
+    <string name="saved_place_back_to_search">Back to search</string>
+    <string name="saved_place_enter_coordinates">Enter coordinates</string>
     <string name="saved_place_edit_title">Edit saved place</string>
     <string name="saved_place_loading">Loading saved place…</string>
     <string name="saved_place_load_failed">Could not load this place.</string>
@@ -362,4 +372,10 @@
         <item quantity="one">%d saved point</item>
         <item quantity="other">%d saved points</item>
     </plurals>
+    <string name="next_trip_widget_title">Next trip</string>
+    <string name="next_trip_widget_description">See your next upcoming trip and open its overview.</string>
+    <string name="next_trip_widget_loading">Loading trips…</string>
+    <string name="next_trip_widget_empty">No upcoming trips</string>
+    <string name="next_trip_widget_unavailable">Upcoming trips unavailable</string>
+    <string name="next_trip_widget_details">%1$s · %2$s</string>
 </resources>

@@ -133,7 +133,12 @@ class SavedPlacesNavigationTest {
                 compose.onNodeWithText(emptyMessage).assertIsDisplayed()
                 compose.onNodeWithText(edited.name).assertDoesNotExist()
 
-                compose.onNodeWithText(context.getString(R.string.saved_place_add)).performClick()
+                val addPlace = context.getString(R.string.saved_place_add)
+                compose.onNodeWithText(addPlace).performClick()
+                compose.onNodeWithText(context.getString(R.string.trip_back_to_saved_places)).performClick()
+                compose.onNodeWithText(emptyMessage).assertIsDisplayed()
+                compose.onNodeWithText(addPlace).performClick()
+                compose.onNodeWithText(context.getString(R.string.saved_place_enter_coordinates)).performClick()
                 val save = context.getString(R.string.saved_place_save)
                 compose.onNode(latitudeField).performTextReplacement("91")
                 compose.onNode(longitudeField).performTextReplacement("181")

@@ -3,17 +3,10 @@ package com.shruti.wanderstow.ui.trips.form
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -31,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -42,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.ui.components.CalendarDateButton
 import com.shruti.wanderstow.ui.components.CalendarDateDialog
+import com.shruti.wanderstow.ui.components.TripFormPage
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -54,6 +48,7 @@ private enum class TripDateField {
 @Composable
 internal fun TripFormRoute(
     onClose: () -> Unit,
+    @StringRes backLabel: Int = R.string.trip_back_to_trips,
     viewModel: TripFormViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -63,46 +58,37 @@ internal fun TripFormRoute(
     }
     BackHandler(enabled = state.isBusy) {}
 
-    when (state.status) {
-        TripFormStatus.Loading -> EditTripNotice(R.string.edit_trip_loading, onClose)
-        TripFormStatus.LoadFailed -> EditTripNotice(R.string.edit_trip_load_failed, onClose, viewModel::retryLoad)
-        TripFormStatus.Unavailable -> EditTripNotice(R.string.edit_trip_unavailable, onClose)
-        else -> TripFormScreen(
-            state = state,
-            onNameChange = viewModel::setName,
-            onDestinationChange = viewModel::setDestination,
-            onStartDateChange = viewModel::setStartDate,
-            onEndDateChange = viewModel::setEndDate,
-            onSave = viewModel::save,
-            onArchive = viewModel::archive,
-            onCancel = onClose,
-        )
+    TripFormPage(
+        title = if (state.isEditing) R.string.edit_trip_title else R.string.create_trip_title,
+        backLabel = backLabel,
+        onBack = onClose,
+        backEnabled = !state.isBusy,
+    ) {
+        when (state.status) {
+            TripFormStatus.Loading -> EditTripNotice(R.string.edit_trip_loading)
+            TripFormStatus.LoadFailed -> EditTripNotice(R.string.edit_trip_load_failed, viewModel::retryLoad)
+            TripFormStatus.Unavailable -> EditTripNotice(R.string.edit_trip_unavailable)
+            else -> TripFormScreen(
+                state = state,
+                onNameChange = viewModel::setName,
+                onDestinationChange = viewModel::setDestination,
+                onStartDateChange = viewModel::setStartDate,
+                onEndDateChange = viewModel::setEndDate,
+                onSave = viewModel::save,
+                onArchive = viewModel::archive,
+                onCancel = onClose,
+            )
+        }
     }
 }
 
 @Composable
 private fun EditTripNotice(
     @StringRes message: Int,
-    onClose: () -> Unit,
     onRetry: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier = Modifier.padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.edit_trip_title),
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(stringResource(message))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onClose) { Text(stringResource(R.string.create_trip_cancel)) }
-            if (onRetry != null) {
-                Button(onClick = onRetry) { Text(stringResource(R.string.edit_trip_retry)) }
-            }
-        }
-    }
+    Text(stringResource(message), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    if (onRetry != null) PrimaryActionButton(R.string.edit_trip_retry, onClick = onRetry)
 }
 
 @Composable
@@ -131,107 +117,91 @@ private fun TripFormScreen(
         else -> null
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    OutlinedTextField(
+        value = state.name,
+        onValueChange = onNameChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.create_trip_name)) },
+        enabled = state.canEdit,
+        singleLine = true,
+        isError = nameMissing,
+        supportingText = if (nameMissing) {
+            { Text(stringResource(R.string.create_trip_name_required)) }
+        } else null,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Words,
+            imeAction = ImeAction.Next,
+        ),
+    )
+    OutlinedTextField(
+        value = state.destination,
+        onValueChange = onDestinationChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.create_trip_destination)) },
+        enabled = state.canEdit,
+        singleLine = true,
+        isError = destinationMissing,
+        supportingText = if (destinationMissing) {
+            { Text(stringResource(R.string.create_trip_destination_required)) }
+        } else null,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Words,
+            imeAction = ImeAction.Done,
+        ),
+    )
+    CalendarDateButton(
+        label = stringResource(R.string.create_trip_start),
+        displayDate = state.startDate?.format(dateFormat),
+        error = if (state.showValidation && state.startDate == null) {
+            stringResource(R.string.create_trip_start_required)
+        } else null,
+        enabled = state.canEdit,
+        onClick = { dateField = TripDateField.Start },
+    )
+    CalendarDateButton(
+        label = stringResource(R.string.create_trip_end),
+        displayDate = state.endDate?.format(dateFormat),
+        error = endDateError,
+        enabled = state.canEdit,
+        onClick = { dateField = TripDateField.End },
+    )
+    val writeFailure = when (state.status) {
+        TripFormStatus.SaveFailed -> R.string.create_trip_save_failed
+        TripFormStatus.ArchiveFailed -> R.string.archive_trip_failed
+        else -> null
+    }
+    if (writeFailure != null) {
         Text(
-            text = stringResource(if (state.isEditing) R.string.edit_trip_title else R.string.create_trip_title),
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.semantics { heading() },
+            text = stringResource(writeFailure),
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        OutlinedTextField(
-            value = state.name,
-            onValueChange = onNameChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.create_trip_name)) },
-            enabled = state.canEdit,
-            singleLine = true,
-            isError = nameMissing,
-            supportingText = if (nameMissing) {
-                { Text(stringResource(R.string.create_trip_name_required)) }
-            } else null,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next,
-            ),
-        )
-        OutlinedTextField(
-            value = state.destination,
-            onValueChange = onDestinationChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.create_trip_destination)) },
-            enabled = state.canEdit,
-            singleLine = true,
-            isError = destinationMissing,
-            supportingText = if (destinationMissing) {
-                { Text(stringResource(R.string.create_trip_destination_required)) }
-            } else null,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Done,
-            ),
-        )
-        CalendarDateButton(
-            label = stringResource(R.string.create_trip_start),
-            displayDate = state.startDate?.format(dateFormat),
-            error = if (state.showValidation && state.startDate == null) {
-                stringResource(R.string.create_trip_start_required)
-            } else null,
-            enabled = state.canEdit,
-            onClick = { dateField = TripDateField.Start },
-        )
-        CalendarDateButton(
-            label = stringResource(R.string.create_trip_end),
-            displayDate = state.endDate?.format(dateFormat),
-            error = endDateError,
-            enabled = state.canEdit,
-            onClick = { dateField = TripDateField.End },
-        )
-        val writeFailure = when (state.status) {
-            TripFormStatus.SaveFailed -> R.string.create_trip_save_failed
-            TripFormStatus.ArchiveFailed -> R.string.archive_trip_failed
-            else -> null
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = onCancel, enabled = state.canEdit) {
+            Text(stringResource(R.string.create_trip_cancel))
         }
-        if (writeFailure != null) {
+        PrimaryActionButton(
+            label = when {
+                state.status == TripFormStatus.Saving -> R.string.create_trip_saving
+                state.isEditing -> R.string.edit_trip_save
+                else -> R.string.create_trip_save
+            },
+            onClick = onSave,
+            enabled = state.canEdit,
+        )
+    }
+    if (state.isEditing) {
+        OutlinedButton(
+            onClick = { showArchiveConfirmation = true },
+            enabled = state.canEdit,
+        ) {
             Text(
-                text = stringResource(writeFailure),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                stringResource(
+                    if (state.status == TripFormStatus.Archiving) R.string.archive_trip_in_progress
+                    else R.string.archive_trip_title,
+                ),
             )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onCancel, enabled = state.canEdit) {
-                Text(stringResource(R.string.create_trip_cancel))
-            }
-            Button(onClick = onSave, enabled = state.canEdit) {
-                Text(
-                    stringResource(
-                        when {
-                            state.status == TripFormStatus.Saving -> R.string.create_trip_saving
-                            state.isEditing -> R.string.edit_trip_save
-                            else -> R.string.create_trip_save
-                        },
-                    ),
-                )
-            }
-        }
-        if (state.isEditing) {
-            OutlinedButton(
-                onClick = { showArchiveConfirmation = true },
-                enabled = state.canEdit,
-            ) {
-                Text(
-                    stringResource(
-                        if (state.status == TripFormStatus.Archiving) R.string.archive_trip_in_progress
-                        else R.string.archive_trip_title,
-                    ),
-                )
-            }
         }
     }
 

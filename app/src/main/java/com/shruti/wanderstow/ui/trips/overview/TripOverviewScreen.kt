@@ -36,7 +36,7 @@ import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.ui.components.TripActionsMenu
-import com.shruti.wanderstow.ui.components.TripPageHeader
+import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
@@ -78,10 +78,9 @@ private fun TripOverviewScreen(
 ) {
     val content = state as? TripOverviewUiState.Content
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TripPageHeader(
+        PageHeader(
             title = content?.trip?.name ?: stringResource(R.string.trip_overview_title),
             onBack = onBack,
-            titleStyle = MaterialTheme.typography.headlineSmall,
         ) {
             if (content != null) TripActionsMenu(content.trip.name, onEdit, tint = Parchment)
         }

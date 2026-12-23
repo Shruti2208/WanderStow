@@ -18,7 +18,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +47,7 @@ import com.shruti.wanderstow.journey.data.MAX_JOURNEY_NAME_LENGTH
 import com.shruti.wanderstow.journey.data.normalizedJourneyName
 import com.shruti.wanderstow.journey.export.gpxShareChooser
 import com.shruti.wanderstow.journey.gpx.GPX_MIME_TYPE
-import com.shruti.wanderstow.ui.components.TripPageHeader
+import com.shruti.wanderstow.ui.components.PageHeader
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -87,16 +87,24 @@ internal fun SavedJourneyRoute(
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GPX_MIME_TYPE)) {
         viewModel.exportTo(it)
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize()) {
         val journey = state as? SavedJourneyUiState.Content
-        TripPageHeader(
+        PageHeader(
             title = journey?.name ?: stringResource(
                 if (journey?.imported == true) R.string.field_imported_track else R.string.field_saved_journey,
             ),
-            onBack = { if (!deleteStatus.busy) onBack() },
+            onBack = onBack,
             backLabel = R.string.field_back_to_field,
+            backEnabled = !deleteStatus.busy,
         )
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             when (val journey = state) {
                 SavedJourneyUiState.Loading -> Text(stringResource(R.string.field_loading))
                 SavedJourneyUiState.Unavailable -> {
@@ -161,14 +169,14 @@ private fun SavedJourneyActions(
 ) {
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = onRename, enabled = enabled) {
+        OutlinedButton(onClick = onRename, enabled = enabled, shape = MaterialTheme.shapes.small) {
             Text(stringResource(R.string.field_rename_journey))
         }
         if (canExport) {
-            OutlinedButton(onClick = onExport, enabled = enabled) {
+            OutlinedButton(onClick = onExport, enabled = enabled, shape = MaterialTheme.shapes.small) {
                 Text(stringResource(R.string.field_export_gpx))
             }
-            OutlinedButton(onClick = onShare, enabled = enabled) {
+            OutlinedButton(onClick = onShare, enabled = enabled, shape = MaterialTheme.shapes.small) {
                 Text(stringResource(R.string.field_share_gpx))
             }
         }
@@ -299,7 +307,12 @@ private fun JourneyShareMessage(status: JourneyShareStatus) {
 
 @Composable
 internal fun SavedJourneyRow(journey: SavedJourneyListItem, onOpen: () -> Unit) {
-    OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
         Row(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

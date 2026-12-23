@@ -3,17 +3,10 @@ package com.shruti.wanderstow.ui.places.form
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -41,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.places.search.PlaceSearchResult
+import com.shruti.wanderstow.ui.components.TripFormPage
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 
 @Composable
@@ -55,13 +50,19 @@ internal fun SavedPlaceFormRoute(
             close()
         }
     }
-    BackHandler(enabled = state.isBusy) {}
+    BackHandler(enabled = state.isBusy || state.isAddingDetails) {
+        if (!state.isBusy) viewModel.changeEntryMethod(manualCoordinates = false)
+    }
 
     SavedPlaceFormScreen(
         state = state,
         onNameChange = viewModel::setName,
         onLatitudeChange = viewModel::setLatitude,
         onLongitudeChange = viewModel::setLongitude,
+        onEntryMethodChange = viewModel::changeEntryMethod,
+        onSearchQueryChange = viewModel::updateSearchQuery,
+        onSearch = viewModel::search,
+        onSelectResult = viewModel::selectResult,
         onSave = viewModel::save,
         onDelete = viewModel::delete,
         onRetryLoad = viewModel::retryLoad,
@@ -75,6 +76,10 @@ private fun SavedPlaceFormScreen(
     onNameChange: (String) -> Unit,
     onLatitudeChange: (String) -> Unit,
     onLongitudeChange: (String) -> Unit,
+    onEntryMethodChange: (Boolean) -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onSelectResult: (PlaceSearchResult) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onRetryLoad: () -> Unit,
@@ -83,21 +88,19 @@ private fun SavedPlaceFormScreen(
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    TripFormPage(
+        title = if (state.isEditing) R.string.saved_place_edit_title else R.string.saved_place_add_title,
+        backLabel = if (state.isAddingDetails) {
+            R.string.saved_place_back_to_search
+        } else {
+            R.string.trip_back_to_saved_places
+        },
+        onBack = {
+            focusManager.clearFocus()
+            if (state.isAddingDetails) onEntryMethodChange(false) else onCancel()
+        },
+        backEnabled = !state.isBusy,
     ) {
-        Text(
-            text = stringResource(
-                if (state.isEditing) R.string.saved_place_edit_title else R.string.saved_place_add_title,
-            ),
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.semantics { heading() },
-        )
         val notice = when (state.status) {
             SavedPlaceFormStatus.Loading -> R.string.saved_place_loading
             SavedPlaceFormStatus.LoadFailed -> R.string.saved_place_load_failed
@@ -106,13 +109,21 @@ private fun SavedPlaceFormScreen(
         }
         if (notice != null) {
             Text(stringResource(notice), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onCancel) { Text(stringResource(R.string.create_trip_cancel)) }
-                if (state.status == SavedPlaceFormStatus.LoadFailed) {
-                    Button(onClick = onRetryLoad) { Text(stringResource(R.string.edit_trip_retry)) }
-                }
+            if (state.status == SavedPlaceFormStatus.LoadFailed) {
+                PrimaryActionButton(R.string.edit_trip_retry, onClick = onRetryLoad)
             }
+        } else if (state.showSearch) {
+            SavedPlaceSearchFields(
+                state = state,
+                onQueryChange = onSearchQueryChange,
+                onSearch = onSearch,
+                onSelectResult = onSelectResult,
+                onEnterCoordinates = { onEntryMethodChange(true) },
+            )
         } else {
+            state.selectedLocation?.takeUnless { it == state.name }?.let { location ->
+                Text(location, style = MaterialTheme.typography.bodyMedium)
+            }
             OutlinedTextField(
                 value = state.name,
                 onValueChange = onNameChange,
@@ -126,27 +137,29 @@ private fun SavedPlaceFormScreen(
                 } else null,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
-                    imeAction = ImeAction.Next,
+                    imeAction = if (state.showCoordinateFields) ImeAction.Next else ImeAction.Done,
                 ),
             )
-            CoordinateField(
-                value = state.latitudeInput,
-                onValueChange = onLatitudeChange,
-                label = R.string.saved_place_latitude_label,
-                error = R.string.saved_place_latitude_invalid,
-                isInvalid = state.latitudeInvalid,
-                enabled = state.canEdit,
-                imeAction = ImeAction.Next,
-            )
-            CoordinateField(
-                value = state.longitudeInput,
-                onValueChange = onLongitudeChange,
-                label = R.string.saved_place_longitude_label,
-                error = R.string.saved_place_longitude_invalid,
-                isInvalid = state.longitudeInvalid,
-                enabled = state.canEdit,
-                imeAction = ImeAction.Done,
-            )
+            if (state.showCoordinateFields) {
+                CoordinateField(
+                    value = state.latitudeInput,
+                    onValueChange = onLatitudeChange,
+                    label = R.string.saved_place_latitude_label,
+                    error = R.string.saved_place_latitude_invalid,
+                    isInvalid = state.latitudeInvalid,
+                    enabled = state.canEdit,
+                    imeAction = ImeAction.Next,
+                )
+                CoordinateField(
+                    value = state.longitudeInput,
+                    onValueChange = onLongitudeChange,
+                    label = R.string.saved_place_longitude_label,
+                    error = R.string.saved_place_longitude_invalid,
+                    isInvalid = state.longitudeInvalid,
+                    enabled = state.canEdit,
+                    imeAction = ImeAction.Done,
+                )
+            }
 
             val writeFailure = when (state.status) {
                 SavedPlaceFormStatus.SaveFailed -> R.string.saved_place_save_failed
@@ -160,21 +173,19 @@ private fun SavedPlaceFormScreen(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onCancel, enabled = state.canEdit) {
                     Text(stringResource(R.string.create_trip_cancel))
                 }
-                Button(onClick = onSave, enabled = state.canEdit) {
-                    Text(
-                        stringResource(
-                            when {
-                                state.status == SavedPlaceFormStatus.Saving -> R.string.saved_place_saving
-                                state.isEditing -> R.string.edit_trip_save
-                                else -> R.string.saved_place_save
-                            },
-                        ),
-                    )
-                }
+                PrimaryActionButton(
+                    label = when {
+                        state.status == SavedPlaceFormStatus.Saving -> R.string.saved_place_saving
+                        state.isEditing -> R.string.edit_trip_save
+                        else -> R.string.saved_place_save
+                    },
+                    onClick = onSave,
+                    enabled = state.canEdit,
+                )
             }
             if (state.isEditing) {
                 OutlinedButton(
@@ -251,6 +262,10 @@ private fun SavedPlaceFormPreview() {
             onNameChange = {},
             onLatitudeChange = {},
             onLongitudeChange = {},
+            onEntryMethodChange = {},
+            onSearchQueryChange = {},
+            onSearch = {},
+            onSelectResult = {},
             onSave = {},
             onDelete = {},
             onRetryLoad = {},

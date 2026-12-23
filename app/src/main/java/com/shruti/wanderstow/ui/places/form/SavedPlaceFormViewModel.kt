@@ -5,12 +5,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.places.data.SavedPlaceRepository
+import com.shruti.wanderstow.places.search.PlaceSearch
+import com.shruti.wanderstow.places.search.PlaceSearchResult
+import com.shruti.wanderstow.places.search.PlaceSearchUnavailableException
 import com.shruti.wanderstow.ui.places.SAVED_PLACE_ID_ARGUMENT
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -19,10 +24,12 @@ import kotlinx.coroutines.launch
 internal class SavedPlaceFormViewModel @Inject constructor(
     private val repository: SavedPlaceRepository,
     private val savedStateHandle: SavedStateHandle,
+    private val placeSearch: PlaceSearch,
 ) : ViewModel() {
     private val tripId = savedStateHandle.get<String>(TRIP_ID_ARGUMENT)?.let { argument ->
         runCatching { UUID.fromString(argument) }.getOrNull()
     }
+    private val selectedLocation = savedStateHandle.get<String>(SELECTED_LOCATION)
     private val editArgument = savedStateHandle.get<String>(SAVED_PLACE_ID_ARGUMENT)
     private val placeId = if (editArgument != null) {
         runCatching { UUID.fromString(editArgument) }.getOrNull()
@@ -37,6 +44,10 @@ internal class SavedPlaceFormViewModel @Inject constructor(
             name = savedStateHandle.get<String>(NAME).orEmpty(),
             latitudeInput = savedStateHandle.get<String>(LATITUDE).orEmpty(),
             longitudeInput = savedStateHandle.get<String>(LONGITUDE).orEmpty(),
+            manualCoordinates = savedStateHandle.get<Boolean>(MANUAL_COORDINATES)
+                ?: (selectedLocation == null && savedStateHandle.contains(LATITUDE)),
+            selectedLocation = selectedLocation,
+            searchQuery = savedStateHandle.get<String>(SEARCH_QUERY).orEmpty(),
             status = when {
                 tripId == null || placeId == null -> SavedPlaceFormStatus.Unavailable
                 editArgument != null -> SavedPlaceFormStatus.Loading
@@ -45,6 +56,7 @@ internal class SavedPlaceFormViewModel @Inject constructor(
         ),
     )
     val uiState = mutableState.asStateFlow()
+    private var searchJob: Job? = null
 
     init {
         if (mutableState.value.status == SavedPlaceFormStatus.Loading) loadPlace()
@@ -62,11 +74,69 @@ internal class SavedPlaceFormViewModel @Inject constructor(
 
     fun setLongitude(longitude: String) = updateDraft { it.copy(longitudeInput = longitude) }
 
+    fun changeEntryMethod(manualCoordinates: Boolean) {
+        val draft = mutableState.value
+        if (!draft.canEdit || draft.isEditing) return
+        searchJob?.cancel()
+        storeDraft(
+            draft.copy(
+                manualCoordinates = manualCoordinates,
+                selectedLocation = null,
+                searchStatus = SavedPlaceSearchStatus.Idle,
+                showValidation = false,
+                status = SavedPlaceFormStatus.Editing,
+            ),
+        )
+    }
+
+    fun updateSearchQuery(query: String) {
+        val draft = mutableState.value
+        if (!draft.showSearch || !draft.canEdit || query == draft.searchQuery) return
+        searchJob?.cancel()
+        savedStateHandle[SEARCH_QUERY] = query
+        mutableState.value = draft.copy(searchQuery = query, searchStatus = SavedPlaceSearchStatus.Idle)
+    }
+
+    fun search() {
+        val draft = mutableState.value
+        if (!draft.canSearch) return
+        mutableState.value = draft.copy(searchStatus = SavedPlaceSearchStatus.Searching)
+        searchJob = viewModelScope.launch {
+            val status = try {
+                SavedPlaceSearchStatus.Results(placeSearch.search(draft.searchQuery.trim()))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: PlaceSearchUnavailableException) {
+                SavedPlaceSearchStatus.Unavailable
+            } catch (_: Exception) {
+                SavedPlaceSearchStatus.Failed
+            }
+            ensureActive()
+            mutableState.value = mutableState.value.copy(searchStatus = status)
+        }
+    }
+
+    fun selectResult(result: PlaceSearchResult) {
+        val draft = mutableState.value
+        val results = draft.searchStatus as? SavedPlaceSearchStatus.Results ?: return
+        if (!draft.showSearch || !draft.canEdit || result !in results.places) return
+        storeDraft(
+            draft.copy(
+                name = result.name,
+                latitudeInput = result.latitude.toBigDecimal().toPlainString(),
+                longitudeInput = result.longitude.toBigDecimal().toPlainString(),
+                selectedLocation = result.address ?: result.name,
+                searchStatus = SavedPlaceSearchStatus.Idle,
+                showValidation = false,
+            ),
+        )
+    }
+
     fun save() {
         val trip = tripId ?: return
         val id = placeId ?: return
         val draft = mutableState.value
-        if (!draft.canEdit) return
+        if (!draft.canEdit || draft.showSearch) return
 
         val name = draft.name.trim()
         val latitude = draft.latitude
@@ -160,6 +230,8 @@ internal class SavedPlaceFormViewModel @Inject constructor(
         savedStateHandle[NAME] = draft.name
         savedStateHandle[LATITUDE] = draft.latitudeInput
         savedStateHandle[LONGITUDE] = draft.longitudeInput
+        savedStateHandle[MANUAL_COORDINATES] = draft.manualCoordinates
+        savedStateHandle[SELECTED_LOCATION] = draft.selectedLocation
         mutableState.value = draft
     }
 
@@ -169,5 +241,8 @@ internal class SavedPlaceFormViewModel @Inject constructor(
         const val NAME = "name"
         const val LATITUDE = "latitude"
         const val LONGITUDE = "longitude"
+        const val MANUAL_COORDINATES = "manual_coordinates"
+        const val SELECTED_LOCATION = "selected_location"
+        const val SEARCH_QUERY = "search_query"
     }
 }

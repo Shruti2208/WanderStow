@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.ui.components.PageHeader
 import java.util.UUID
 
 @Composable
@@ -29,38 +30,34 @@ internal fun JournalTripsRoute(
     viewModel: JournalTripsViewModel = hiltViewModel(),
 ) {
     val tripLists by viewModel.tripLists.collectAsStateWithLifecycle()
-    val lists = tripLists
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Text(
-                stringResource(R.string.nav_journal),
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
-        when {
-            lists == null -> item { Text(stringResource(R.string.trips_loading)) }
-            lists.active.isEmpty() && lists.archived.isEmpty() ->
-                item { Text(stringResource(R.string.journal_no_trips)) }
+    Column(Modifier.fillMaxSize()) {
+        PageHeader(R.string.nav_journal)
+        val lists = tripLists
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when {
+                lists == null -> item { Text(stringResource(R.string.trips_loading)) }
+                lists.active.isEmpty() && lists.archived.isEmpty() ->
+                    item { Text(stringResource(R.string.journal_no_trips)) }
 
-            else -> {
-                items(lists.active, key = { it.id.toString() }) { trip ->
-                    JournalTripRow(trip.name, trip.destination, onClick = { onOpenTrip(trip.id) })
-                }
-                if (lists.archived.isNotEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.trips_archived),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                    }
-                    items(lists.archived, key = { it.id.toString() }) { trip ->
+                else -> {
+                    items(lists.active, key = { it.id.toString() }) { trip ->
                         JournalTripRow(trip.name, trip.destination, onClick = { onOpenTrip(trip.id) })
+                    }
+                    if (lists.archived.isNotEmpty()) {
+                        item {
+                            Text(
+                                stringResource(R.string.trips_archived),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                        }
+                        items(lists.archived, key = { it.id.toString() }) { trip ->
+                            JournalTripRow(trip.name, trip.destination, onClick = { onOpenTrip(trip.id) })
+                        }
                     }
                 }
             }
@@ -78,7 +75,11 @@ private fun JournalTripRow(name: String, destination: String, onClick: () -> Uni
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
-            Text(destination, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                destination,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

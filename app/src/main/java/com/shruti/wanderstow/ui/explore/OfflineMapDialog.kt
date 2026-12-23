@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.maps.OfflineMapStatus
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 
 @Composable
 internal fun OfflineMapDialog(
@@ -44,19 +45,16 @@ internal fun OfflineMapDialog(
         },
         confirmButton = {
             when (status) {
-                OfflineMapStatus.NotSaved -> OfflineMapAction(R.string.explore_offline_download, onDownload)
-                OfflineMapStatus.Downloading -> OfflineMapAction(R.string.explore_offline_pause, onPause)
-                OfflineMapStatus.Paused -> OfflineMapAction(R.string.explore_offline_resume, onDownload)
-                OfflineMapStatus.Ready -> OfflineMapAction(R.string.explore_offline_open, onOpen)
-                OfflineMapStatus.Failed -> OfflineMapAction(R.string.explore_map_retry, onDownload)
+                OfflineMapStatus.NotSaved -> PrimaryActionButton(R.string.explore_offline_download, onDownload)
+                OfflineMapStatus.Downloading -> PrimaryActionButton(R.string.explore_offline_pause, onPause)
+                OfflineMapStatus.Paused -> PrimaryActionButton(R.string.explore_offline_resume, onDownload)
+                OfflineMapStatus.Ready -> PrimaryActionButton(R.string.explore_offline_open, onOpen)
+                OfflineMapStatus.Failed -> PrimaryActionButton(R.string.explore_map_retry, onDownload)
                 else -> Unit
             }
         },
-        dismissButton = { OfflineMapAction(R.string.explore_offline_close, onDismiss) },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.explore_offline_close)) }
+        },
     )
-}
-
-@Composable
-private fun OfflineMapAction(label: Int, onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(stringResource(label)) }
 }

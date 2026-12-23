@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,9 +28,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.places.SavedPlace
-import com.shruti.wanderstow.ui.components.TripPageHeader
-import com.shruti.wanderstow.ui.theme.CampfireInk
-import com.shruti.wanderstow.ui.theme.TrailOrange
+import com.shruti.wanderstow.ui.components.PageHeader
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 import java.util.UUID
 
@@ -57,14 +54,9 @@ private fun SavedPlacesScreen(
     @StringRes backLabel: Int = R.string.trip_back_to_trips,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TripPageHeader(R.string.saved_places_title, onBack, backLabel) {
+        PageHeader(R.string.saved_places_title, onBack, backLabel) {
             if (state is SavedPlacesUiState.Content) {
-                Button(
-                    onClick = onAddPlace,
-                    colors = ButtonDefaults.buttonColors(containerColor = TrailOrange, contentColor = CampfireInk),
-                ) {
-                    Text(stringResource(R.string.saved_place_add))
-                }
+                PrimaryActionButton(R.string.saved_place_add, onClick = onAddPlace)
             }
         }
 

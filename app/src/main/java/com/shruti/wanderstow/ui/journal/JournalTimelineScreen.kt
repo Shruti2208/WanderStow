@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -37,7 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.ui.components.TripPageHeader
+import com.shruti.wanderstow.ui.components.PageHeader
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -54,7 +54,11 @@ internal fun JournalTimelineRoute(
     val pickPhoto = rememberLauncherForActivityResult(PickVisualMedia(), viewModel::addPhoto)
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TripPageHeader(R.string.journal_timeline_title, onBack, backLabel)
+        PageHeader(R.string.journal_timeline_title, onBack, backLabel) {
+            if (state is JournalTimelineUiState.Content) {
+                PrimaryActionButton(R.string.journal_add_note, onClick = viewModel::openComposer, enabled = composer == null)
+            }
+        }
         when (val timeline = state) {
             JournalTimelineUiState.Loading ->
                 Text(stringResource(R.string.journal_loading), Modifier.padding(20.dp))
@@ -63,7 +67,7 @@ internal fun JournalTimelineRoute(
                 Text(stringResource(R.string.journal_unavailable), Modifier.padding(20.dp))
 
             is JournalTimelineUiState.Content -> {
-                JournalTimeline(timeline, viewModel::openComposer, viewModel::loadPhoto)
+                JournalTimeline(timeline, viewModel::loadPhoto)
                 composer?.let { draft ->
                     JournalNoteDialog(
                         draft,
@@ -84,7 +88,6 @@ internal fun JournalTimelineRoute(
 @Composable
 private fun JournalTimeline(
     state: JournalTimelineUiState.Content,
-    onAddNote: () -> Unit,
     loadPhoto: suspend (UUID, Boolean) -> Bitmap?,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -100,14 +103,11 @@ private fun JournalTimeline(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    state.trip.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Button(onClick = onAddNote) { Text(stringResource(R.string.journal_add_note)) }
-            }
+            Text(
+                state.trip.name,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
         }
         if (state.notes.isEmpty()) {
             item { Text(stringResource(R.string.journal_empty)) }
@@ -219,12 +219,11 @@ private fun JournalNoteDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onSave, enabled = draft.canSave) {
-                Text(stringResource(
-                    if (draft.status == JournalComposerStatus.Saving) R.string.journal_saving
-                    else R.string.journal_save_note,
-                ))
-            }
+            PrimaryActionButton(
+                if (draft.status == JournalComposerStatus.Saving) R.string.journal_saving else R.string.journal_save_note,
+                onClick = onSave,
+                enabled = draft.canSave,
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !draft.busy) {

@@ -2,9 +2,16 @@ package com.shruti.wanderstow.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -18,9 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -30,6 +37,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.settings.AppearanceMode
+import com.shruti.wanderstow.ui.components.PageHeaderBackground
 import com.shruti.wanderstow.ui.explore.ExploreRoute
 import com.shruti.wanderstow.ui.field.FieldRoute
 import com.shruti.wanderstow.ui.field.JOURNEY_ID_ARGUMENT
@@ -45,6 +54,8 @@ import com.shruti.wanderstow.ui.packing.form.PackingItemFormRoute
 import com.shruti.wanderstow.ui.places.SAVED_PLACE_ID_ARGUMENT
 import com.shruti.wanderstow.ui.places.SavedPlacesRoute
 import com.shruti.wanderstow.ui.places.form.SavedPlaceFormRoute
+import com.shruti.wanderstow.ui.settings.AppearanceUiState
+import com.shruti.wanderstow.ui.settings.SettingsScreen
 import com.shruti.wanderstow.ui.theme.ForestPine
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
@@ -93,8 +104,12 @@ private enum class TopLevelDestination(
 
 @Composable
 internal fun WanderStowApp(
+    appearance: AppearanceUiState,
+    onAppearanceChange: (AppearanceMode) -> Unit,
     openField: Boolean = false,
     onFieldOpened: () -> Unit = {},
+    openTripId: String? = null,
+    onTripOpened: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -104,6 +119,21 @@ internal fun WanderStowApp(
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    fun openTripOverview(tripId: String) {
+        val current = navController.currentBackStackEntry
+        if (current?.destination?.route == TRIP_OVERVIEW_ROUTE &&
+            current.arguments?.getString(TRIP_ID_ARGUMENT) == tripId
+        ) return
+        navController.navigate("$TRIP_OVERVIEW_PREFIX/$tripId")
+    }
+
+    LaunchedEffect(openTripId, currentDestination) {
+        if (openTripId != null && currentDestination != null) {
+            openTripOverview(openTripId)
+            onTripOpened()
         }
     }
 
@@ -126,6 +156,16 @@ internal fun WanderStowApp(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsTopHeight(WindowInsets.safeDrawing)
+                    .background(PageHeaderBackground),
+            )
+        },
         bottomBar = {
             val route = currentDestination?.route
             if (route == null || TopLevelDestination.entries.any { it.route == route }) {
@@ -142,7 +182,14 @@ internal fun WanderStowApp(
                                     contentDescription = null,
                                 )
                             },
-                            label = { Text(stringResource(destination.label)) },
+                            label = {
+                                Text(
+                                    stringResource(destination.label),
+                                    autoSize = TextAutoSize.StepBased(10.sp, 12.sp, 0.5.sp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
                             colors = tabColors,
                         )
                     }
@@ -169,9 +216,7 @@ internal fun WanderStowApp(
                                 onEditTrip = { tripId ->
                                     navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true }
                                 },
-                                onOpenOverview = { tripId ->
-                                    navController.navigate("$TRIP_OVERVIEW_PREFIX/$tripId") { launchSingleTop = true }
-                                },
+                                onOpenOverview = { tripId -> openTripOverview(tripId.toString()) },
                             )
                         TopLevelDestination.Explore -> ExploreRoute()
                         TopLevelDestination.Field -> FieldRoute(
@@ -186,7 +231,7 @@ internal fun WanderStowApp(
                                 navController.navigate("$JOURNAL_TIMELINE_PREFIX/$tripId") { launchSingleTop = true }
                             },
                         )
-                        TopLevelDestination.Settings -> DestinationPlaceholder(destination.label)
+                        TopLevelDestination.Settings -> SettingsScreen(appearance, onAppearanceChange)
                     }
                 }
             }
@@ -203,7 +248,14 @@ internal fun WanderStowApp(
                 route = EDIT_TRIP_ROUTE,
                 arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
             ) {
-                TripFormRoute(onClose = { navController.popBackStack() })
+                TripFormRoute(
+                    onClose = { navController.popBackStack() },
+                    backLabel = if (navController.previousBackStackEntry?.destination?.route == TRIP_OVERVIEW_ROUTE) {
+                        R.string.trip_back_to_overview
+                    } else {
+                        R.string.trip_back_to_trips
+                    },
+                )
             }
             composable(
                 route = TRIP_OVERVIEW_ROUTE,
@@ -353,15 +405,4 @@ internal fun WanderStowApp(
             }
         }
     }
-}
-
-@Composable
-private fun DestinationPlaceholder(@StringRes label: Int) {
-    Text(
-        text = stringResource(label),
-        style = MaterialTheme.typography.headlineLarge,
-        modifier = Modifier
-            .padding(horizontal = 24.dp, vertical = 24.dp)
-            .semantics { heading() },
-    )
 }

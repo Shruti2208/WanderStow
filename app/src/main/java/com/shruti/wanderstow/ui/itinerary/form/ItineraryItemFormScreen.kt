@@ -2,17 +2,10 @@ package com.shruti.wanderstow.ui.itinerary.form
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,7 +25,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -42,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.ui.components.CalendarDateButton
 import com.shruti.wanderstow.ui.components.CalendarDateDialog
+import com.shruti.wanderstow.ui.components.TripFormPage
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -91,21 +85,12 @@ private fun ItineraryItemFormScreen(
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    TripFormPage(
+        title = if (state.isEditing) R.string.itinerary_item_edit_title else R.string.itinerary_item_add_title,
+        backLabel = R.string.trip_back_to_itinerary,
+        onBack = onCancel,
+        backEnabled = !state.isBusy,
     ) {
-        Text(
-            text = stringResource(
-                if (state.isEditing) R.string.itinerary_item_edit_title else R.string.itinerary_item_add_title,
-            ),
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.semantics { heading() },
-        )
         val notice = when (state.status) {
             ItineraryItemFormStatus.Loading -> R.string.itinerary_item_loading
             ItineraryItemFormStatus.LoadFailed -> R.string.itinerary_item_load_failed
@@ -114,11 +99,8 @@ private fun ItineraryItemFormScreen(
         }
         if (notice != null) {
             Text(stringResource(notice), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onCancel) { Text(stringResource(R.string.create_trip_cancel)) }
-                if (state.status == ItineraryItemFormStatus.LoadFailed) {
-                    Button(onClick = onRetryLoad) { Text(stringResource(R.string.edit_trip_retry)) }
-                }
+            if (state.status == ItineraryItemFormStatus.LoadFailed) {
+                PrimaryActionButton(R.string.edit_trip_retry, onClick = onRetryLoad)
             }
         } else {
             OutlinedTextField(
@@ -169,21 +151,19 @@ private fun ItineraryItemFormScreen(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onCancel, enabled = state.canEdit) {
                     Text(stringResource(R.string.create_trip_cancel))
                 }
-                Button(onClick = onSave, enabled = state.canEdit) {
-                    Text(
-                        stringResource(
-                            when {
-                                state.status == ItineraryItemFormStatus.Saving -> R.string.itinerary_item_saving
-                                state.isEditing -> R.string.edit_trip_save
-                                else -> R.string.itinerary_item_save
-                            },
-                        ),
-                    )
-                }
+                PrimaryActionButton(
+                    label = when {
+                        state.status == ItineraryItemFormStatus.Saving -> R.string.itinerary_item_saving
+                        state.isEditing -> R.string.edit_trip_save
+                        else -> R.string.itinerary_item_save
+                    },
+                    onClick = onSave,
+                    enabled = state.canEdit,
+                )
             }
             if (state.isEditing) {
                 OutlinedButton(

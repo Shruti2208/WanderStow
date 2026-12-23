@@ -20,6 +20,10 @@ See the [Milestone 8 checks](PROJECT_PLAN.md#milestone-8--journey-recording) for
 
 On the Android 16 emulator, a photo selected through the Android photo picker and its location tag were visible after a cold relaunch in airplane mode with Wi-Fi off. See the [Milestone 9 checks](PROJECT_PLAN.md#milestone-9--travel-journal) for the walkthrough.
 
+**Milestone 10 · Advanced Android in progress.** Add WanderStow’s **Next trip** widget from the Android home screen widget picker. It shows the earliest unarchived trip starting today or later. Tap the widget to open that trip’s overview.
+
+Under **Settings → Appearance**, choose **System**, **Light**, or **Dark**. WanderStow remembers your choice between launches.
+
 ## Run locally
 
 1. Clone the repository and open its root folder in Android Studio Rabbit 3 or a compatible newer version.

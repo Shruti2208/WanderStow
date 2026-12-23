@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import com.shruti.wanderstow.maps.GrasmereRegion
 import com.shruti.wanderstow.maps.rememberMapView
 import com.shruti.wanderstow.places.SavedPlace
@@ -122,9 +121,7 @@ private fun GrasmereMap(
                 ) {
                     ExploreNotice(stringResource(message))
                     if (message == R.string.explore_map_unavailable) {
-                        Button(onClick = onRetry, shape = MaterialTheme.shapes.small) {
-                            Text(stringResource(R.string.explore_map_retry))
-                        }
+                        PrimaryActionButton(R.string.explore_map_retry, onClick = onRetry)
                     }
                 }
             }

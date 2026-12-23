@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,9 +42,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.itinerary.ItineraryItem
-import com.shruti.wanderstow.ui.components.TripPageHeader
-import com.shruti.wanderstow.ui.theme.CampfireInk
-import com.shruti.wanderstow.ui.theme.TrailOrange
+import com.shruti.wanderstow.ui.components.PageHeader
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -75,14 +72,9 @@ private fun ItineraryScreen(
     @StringRes backLabel: Int = R.string.trip_back_to_trips,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        TripPageHeader(R.string.trip_itinerary, onBack, backLabel) {
+        PageHeader(R.string.trip_itinerary, onBack, backLabel) {
             if (state is ItineraryUiState.Content) {
-                Button(
-                    onClick = onAddItem,
-                    colors = ButtonDefaults.buttonColors(containerColor = TrailOrange, contentColor = CampfireInk),
-                ) {
-                    Text(stringResource(R.string.itinerary_item_add))
-                }
+                PrimaryActionButton(R.string.itinerary_item_add, onClick = onAddItem)
             }
         }
         when (state) {

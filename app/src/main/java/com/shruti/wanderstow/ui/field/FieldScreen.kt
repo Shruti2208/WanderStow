@@ -14,11 +14,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -46,6 +47,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.journey.GpsStatus
 import com.shruti.wanderstow.journey.hasPreciseLocation
+import com.shruti.wanderstow.ui.components.PageHeader
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import java.time.Instant
 import kotlinx.coroutines.delay
 
@@ -89,37 +92,40 @@ internal fun FieldRoute(
     val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (context.hasPreciseLocation()) start() else locationDenied = true
     }
-    FieldScreen(
-        state = state,
-        savedJourneys = savedJourneys,
-        importStatus = importStatus,
-        onImportGpx = {
-            if (viewModel.beginImport()) {
-                try {
-                    openGpx.launch(arrayOf("*/*"))
-                } catch (_: ActivityNotFoundException) {
-                    viewModel.onImportPickerUnavailable()
+    Column(Modifier.fillMaxSize().imePadding()) {
+        PageHeader(R.string.field_title)
+        FieldScreen(
+            state = state,
+            savedJourneys = savedJourneys,
+            importStatus = importStatus,
+            onImportGpx = {
+                if (viewModel.beginImport()) {
+                    try {
+                        openGpx.launch(arrayOf("*/*"))
+                    } catch (_: ActivityNotFoundException) {
+                        viewModel.onImportPickerUnavailable()
+                    }
                 }
-            }
-        },
-        listState = listState,
-        onOpenJourney = onOpenJourney,
-        locationDenied = locationDenied && !context.hasPreciseLocation(),
-        notificationDenied = notificationDenied && !NotificationManagerCompat.from(context).areNotificationsEnabled(),
-        onStartOrResume = {
-            if (context.hasPreciseLocation()) {
-                start()
-            } else {
-                location.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-            }
-        },
-        onPause = viewModel::pause,
-        onStop = viewModel::stop,
-        onAppSettings = {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
-        },
-        onLocationSettings = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
-    )
+            },
+            listState = listState,
+            onOpenJourney = onOpenJourney,
+            locationDenied = locationDenied && !context.hasPreciseLocation(),
+            notificationDenied = notificationDenied && !NotificationManagerCompat.from(context).areNotificationsEnabled(),
+            onStartOrResume = {
+                if (context.hasPreciseLocation()) {
+                    start()
+                } else {
+                    location.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                }
+            },
+            onPause = viewModel::pause,
+            onStop = viewModel::stop,
+            onAppSettings = {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
+            },
+            onLocationSettings = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
+        )
+    }
 }
 
 @Composable
@@ -152,15 +158,22 @@ private fun FieldScreen(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().imePadding(),
-        contentPadding = PaddingValues(24.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "recording-controls") {
-            FieldRecordingControls(
-                state, locationDenied, notificationDenied, onStartOrResume, onPause, onStop,
-                onAppSettings, onLocationSettings,
-            )
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                FieldRecordingControls(
+                    state, locationDenied, notificationDenied, onStartOrResume, onPause, onStop,
+                    onAppSettings, onLocationSettings,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
         }
         if (state.route.isNotEmpty()) {
             item(key = "current-route-${state.journeyId}") { FieldRoutePreview(state.route) }
@@ -174,6 +187,7 @@ private fun FieldScreen(
             OutlinedButton(
                 onClick = onImportGpx,
                 enabled = importStatus != JourneyImportStatus.ChoosingFile && importStatus != JourneyImportStatus.Importing,
+                shape = MaterialTheme.shapes.small,
             ) { Text(stringResource(R.string.field_import_gpx)) }
             JourneyImportMessage(importStatus)
         }
@@ -214,6 +228,7 @@ private fun FieldRecordingControls(
     onStop: () -> Unit,
     onAppSettings: () -> Unit,
     onLocationSettings: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val segmentStart = state.active?.segmentStart
     val now by produceState(SystemClock.elapsedRealtime(), segmentStart) {
@@ -234,12 +249,7 @@ private fun FieldRecordingControls(
         FieldStatus.Unavailable -> R.string.field_unavailable
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            stringResource(R.string.field_title),
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.semantics { heading() },
-        )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(statusLabel), style = MaterialTheme.typography.titleLarge)
         if (state.journeyId != null) {
             Text(journeyElapsedLabel(state.elapsedMillis(now)), style = MaterialTheme.typography.headlineSmall)
@@ -252,14 +262,18 @@ private fun FieldRecordingControls(
                 GpsStatus.Waiting -> Text(stringResource(R.string.field_waiting_for_gps))
                 GpsStatus.Disabled -> {
                     Text(stringResource(R.string.field_gps_disabled))
-                    OutlinedButton(onClick = onLocationSettings) { Text(stringResource(R.string.field_location_settings)) }
+                    OutlinedButton(onClick = onLocationSettings, shape = MaterialTheme.shapes.small) {
+                        Text(stringResource(R.string.field_location_settings))
+                    }
                 }
                 else -> Unit
             }
         }
         if (locationDenied) {
             Text(stringResource(R.string.field_precise_required))
-            OutlinedButton(onClick = onAppSettings) { Text(stringResource(R.string.field_app_settings)) }
+            OutlinedButton(onClick = onAppSettings, shape = MaterialTheme.shapes.small) {
+                Text(stringResource(R.string.field_app_settings))
+            }
         }
         if (notificationDenied) Text(stringResource(R.string.field_notifications_off))
         if (state.failed) Text(stringResource(R.string.field_recording_error), color = MaterialTheme.colorScheme.error)
@@ -270,19 +284,20 @@ private fun FieldRecordingControls(
                     FieldStatus.Interrupted, FieldStatus.Paused -> R.string.field_resume
                     else -> R.string.field_start
                 }
-                Button(onClick = onStartOrResume, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(label))
-                }
+                PrimaryActionButton(label, onStartOrResume, Modifier.fillMaxWidth(), enabled = !state.busy)
             }
             FieldStatus.Recording -> {
-                Button(onClick = onPause, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.field_pause))
-                }
+                PrimaryActionButton(R.string.field_pause, onPause, Modifier.fillMaxWidth(), enabled = !state.busy)
             }
             else -> Unit
         }
         if (state.status in setOf(FieldStatus.Recording, FieldStatus.Paused, FieldStatus.Interrupted)) {
-            OutlinedButton(onClick = onStop, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onStop,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.small,
+            ) {
                 Text(stringResource(R.string.field_stop))
             }
         }

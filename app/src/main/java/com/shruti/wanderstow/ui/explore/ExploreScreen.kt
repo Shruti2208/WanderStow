@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +32,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -42,6 +40,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.places.search.PlaceSearchResult
+import com.shruti.wanderstow.ui.components.PageHeader
+import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import java.util.UUID
 
 private enum class ExploreMode(val label: Int) {
@@ -55,20 +55,17 @@ internal fun ExploreRoute(viewModel: ExploreViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var mode by rememberSaveable { mutableStateOf(ExploreMode.Map) }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
-            Text(
-                stringResource(R.string.nav_explore),
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExploreMode.entries.forEach { option ->
-                    FilterChip(
-                        selected = mode == option,
-                        onClick = { mode = option },
-                        label = { Text(stringResource(option.label)) },
-                    )
-                }
+        PageHeader(R.string.nav_explore)
+        FlowRow(
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ExploreMode.entries.forEach { option ->
+                FilterChip(
+                    selected = mode == option,
+                    onClick = { mode = option },
+                    label = { Text(stringResource(option.label)) },
+                )
             }
         }
         when (mode) {
@@ -138,9 +135,7 @@ private fun ExploreScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { submitSearch() }),
                 )
-                Button(onClick = submitSearch, enabled = state.canSearch) {
-                    Text(stringResource(R.string.explore_search_action))
-                }
+                PrimaryActionButton(R.string.explore_search_action, onClick = submitSearch, enabled = state.canSearch)
             }
         }
 
@@ -195,7 +190,7 @@ internal fun PlaceResultCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -213,6 +208,7 @@ internal fun PlaceResultCard(
             OutlinedButton(
                 onClick = onAddToTrip,
                 enabled = enabled,
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.semantics { contentDescription = actionLabel },
             ) {
                 Text(stringResource(R.string.explore_add_to_trip))
