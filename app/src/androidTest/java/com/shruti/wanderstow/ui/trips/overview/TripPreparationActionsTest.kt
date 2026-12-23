@@ -127,6 +127,7 @@ class TripPreparationActionsTest {
                             content.offlineReadiness, content.preparation, content.downloadedPlaces,
                             content.weather.status == TripWeatherStatus.Refreshing,
                             viewModel::prepareTrip, viewModel::cancelPreparation,
+                            offlineMap = {},
                         )
                     }
                 }

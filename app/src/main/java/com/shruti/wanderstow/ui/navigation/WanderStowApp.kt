@@ -40,6 +40,7 @@ import com.shruti.wanderstow.R
 import com.shruti.wanderstow.settings.AppearanceMode
 import com.shruti.wanderstow.ui.components.PageHeaderBackground
 import com.shruti.wanderstow.ui.explore.ExploreRoute
+import com.shruti.wanderstow.ui.explore.OfflineTripMapRoute
 import com.shruti.wanderstow.ui.field.FieldRoute
 import com.shruti.wanderstow.ui.field.JOURNEY_ID_ARGUMENT
 import com.shruti.wanderstow.ui.field.SavedJourneyRoute
@@ -68,6 +69,8 @@ private const val EDIT_TRIP_PREFIX = "trips/edit"
 private const val EDIT_TRIP_ROUTE = "$EDIT_TRIP_PREFIX/{$TRIP_ID_ARGUMENT}"
 private const val TRIP_OVERVIEW_PREFIX = "trips/overview"
 private const val TRIP_OVERVIEW_ROUTE = "$TRIP_OVERVIEW_PREFIX/{$TRIP_ID_ARGUMENT}"
+private const val OFFLINE_TRIP_MAP_PREFIX = "trips/offline-map"
+private const val OFFLINE_TRIP_MAP_ROUTE = "$OFFLINE_TRIP_MAP_PREFIX/{$TRIP_ID_ARGUMENT}"
 
 private const val ITINERARY_PREFIX = "trips/itinerary"
 private const val ITINERARY_ROUTE = "$ITINERARY_PREFIX/{$TRIP_ID_ARGUMENT}"
@@ -277,7 +280,16 @@ internal fun WanderStowApp(
                     onOpenPlaces = {
                         navController.navigate("$SAVED_PLACES_PREFIX/$tripId") { launchSingleTop = true }
                     },
+                    onOpenOfflineMap = {
+                        navController.navigate("$OFFLINE_TRIP_MAP_PREFIX/$tripId") { launchSingleTop = true }
+                    },
                 )
+            }
+            composable(
+                route = OFFLINE_TRIP_MAP_ROUTE,
+                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+            ) {
+                OfflineTripMapRoute(onBack = { navController.popBackStack() })
             }
             composable(
                 route = JOURNAL_TIMELINE_ROUTE,

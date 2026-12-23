@@ -1,5 +1,6 @@
 package com.shruti.wanderstow.ui.explore
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,25 @@ internal fun OfflineMapDialog(
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.explore_offline_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OfflineMapMessage(status)
+            }
+        },
+        confirmButton = {
+            OfflineMapAction(status, onDownload, onPause, onOpen)
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.explore_offline_close)) }
+        },
+    )
+}
+
+@Composable
+internal fun OfflineMapMessage(status: OfflineMapStatus) {
     val message = when (status) {
         OfflineMapStatus.Checking -> R.string.explore_offline_checking
         OfflineMapStatus.NotSaved -> R.string.explore_offline_not_saved
@@ -32,29 +52,27 @@ internal fun OfflineMapDialog(
         OfflineMapStatus.Failed -> R.string.explore_offline_failed
         OfflineMapStatus.LimitReached -> R.string.explore_offline_limit
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.explore_offline_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExploreNotice(stringResource(message))
-                if (status == OfflineMapStatus.Starting || status == OfflineMapStatus.Downloading) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
-            }
-        },
-        confirmButton = {
-            when (status) {
-                OfflineMapStatus.NotSaved -> PrimaryActionButton(R.string.explore_offline_download, onDownload)
-                OfflineMapStatus.Downloading -> PrimaryActionButton(R.string.explore_offline_pause, onPause)
-                OfflineMapStatus.Paused -> PrimaryActionButton(R.string.explore_offline_resume, onDownload)
-                OfflineMapStatus.Ready -> PrimaryActionButton(R.string.explore_offline_open, onOpen)
-                OfflineMapStatus.Failed -> PrimaryActionButton(R.string.explore_map_retry, onDownload)
-                else -> Unit
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.explore_offline_close)) }
-        },
-    )
+    ExploreNotice(stringResource(message))
+    if (status == OfflineMapStatus.Starting || status == OfflineMapStatus.Downloading) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+internal fun OfflineMapAction(
+    status: OfflineMapStatus,
+    onDownload: () -> Unit,
+    onPause: () -> Unit,
+    onOpen: () -> Unit,
+    @StringRes downloadLabel: Int = R.string.explore_offline_download,
+    @StringRes openLabel: Int = R.string.explore_offline_open,
+) {
+    when (status) {
+        OfflineMapStatus.NotSaved -> PrimaryActionButton(downloadLabel, onDownload)
+        OfflineMapStatus.Downloading -> PrimaryActionButton(R.string.explore_offline_pause, onPause)
+        OfflineMapStatus.Paused -> PrimaryActionButton(R.string.explore_offline_resume, onDownload)
+        OfflineMapStatus.Ready -> PrimaryActionButton(openLabel, onOpen)
+        OfflineMapStatus.Failed -> PrimaryActionButton(R.string.explore_map_retry, onDownload)
+        else -> Unit
+    }
 }

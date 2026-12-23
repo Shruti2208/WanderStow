@@ -35,6 +35,7 @@ internal fun TripOfflineReadinessSection(
     weatherRefreshing: Boolean,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
+    offlineMap: @Composable () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -72,6 +73,7 @@ internal fun TripOfflineReadinessSection(
                     Text(stringResource(label))
                 }
             }
+            offlineMap()
             if (places != null) DownloadedPlacesSection(places)
         }
     }

@@ -62,6 +62,11 @@
     <string name="saved_place_latitude">Latitude %1$.6f°</string>
     <string name="saved_place_longitude">Longitude %1$.6f°</string>
     <string name="saved_place_add">Add place</string>
+    <string name="saved_place_open_maps">Open in maps</string>
+    <string name="saved_place_open_named_maps">Open %1$s in maps</string>
+    <string name="saved_place_open_google_maps">Open in Google Maps</string>
+    <string name="saved_place_open_apple_maps">Open in Apple Maps</string>
+    <string name="saved_place_open_maps_failed">Could not open this map. Check that a map app or browser is available.</string>
     <string name="saved_place_add_title">Add saved place</string>
     <string name="saved_place_back_to_search">Back to search</string>
     <string name="saved_place_enter_coordinates">Enter coordinates</string>
@@ -281,6 +286,8 @@
     <string name="amenity_attribution">© OpenStreetMap contributors</string>
 
     <string name="trip_pack_prepare">Prepare trip</string>
+    <string name="trip_download_offline_map">Download offline map</string>
+    <string name="trip_open_offline_map">Open offline map</string>
     <string name="trip_pack_retry">Retry preparation</string>
     <string name="trip_pack_resume">Resume preparation</string>
     <string name="trip_pack_interrupted">Preparation stopped before it finished. Saved downloads are still available.</string>

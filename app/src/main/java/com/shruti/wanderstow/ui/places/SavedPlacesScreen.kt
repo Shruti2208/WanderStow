@@ -15,11 +15,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,6 +58,7 @@ private fun SavedPlacesScreen(
     onEditPlace: (UUID) -> Unit,
     @StringRes backLabel: Int = R.string.trip_back_to_trips,
 ) {
+    var mapPlaceId by rememberSaveable { mutableStateOf<String?>(null) }
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         PageHeader(R.string.saved_places_title, onBack, backLabel) {
             if (state is SavedPlacesUiState.Content) {
@@ -74,12 +80,19 @@ private fun SavedPlacesScreen(
                     ) {
                         if (state.places.any { it.amenityType != null }) item { OpenStreetMapAttribution() }
                         items(state.places, key = { it.id.toString() }) { place ->
-                            SavedPlaceRow(place, onEdit = { onEditPlace(place.id) })
+                            SavedPlaceRow(
+                                place,
+                                onEdit = { onEditPlace(place.id) },
+                                onOpenMaps = { mapPlaceId = place.id.toString() },
+                            )
                         }
                     }
                 }
             }
         }
+    }
+    (state as? SavedPlacesUiState.Content)?.places?.firstOrNull { it.id.toString() == mapPlaceId }?.let { place ->
+        SavedPlaceMapDialog(place, onDismiss = { mapPlaceId = null })
     }
 }
 
@@ -95,7 +108,7 @@ private fun SavedPlacesNotice(@StringRes message: Int) {
 }
 
 @Composable
-private fun SavedPlaceRow(place: SavedPlace, onEdit: () -> Unit) {
+private fun SavedPlaceRow(place: SavedPlace, onEdit: () -> Unit, onOpenMaps: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onEdit,
@@ -123,6 +136,13 @@ private fun SavedPlaceRow(place: SavedPlace, onEdit: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
+            }
+            val mapsAction = stringResource(R.string.saved_place_open_named_maps, place.name)
+            TextButton(
+                onClick = onOpenMaps,
+                modifier = Modifier.semantics { contentDescription = mapsAction },
+            ) {
+                Text(stringResource(R.string.saved_place_open_maps))
             }
         }
     }

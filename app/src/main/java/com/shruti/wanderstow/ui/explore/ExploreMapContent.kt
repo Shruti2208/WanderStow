@@ -6,13 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.maps.GrasmereRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
-import com.shruti.wanderstow.places.SavedPlace
-import com.shruti.wanderstow.ui.places.label
+import com.shruti.wanderstow.ui.places.SavedPlaceMapDialog
 import java.util.UUID
 import org.maplibre.android.geometry.LatLng
 
@@ -159,23 +156,5 @@ internal fun ExploreMapContent(
         )
     }
 
-    selectedPlace?.let { MapPlaceDetails(it, onDismiss = { placeId = null }) }
-}
-
-@Composable
-private fun MapPlaceDetails(place: SavedPlace, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(place.name) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                place.amenityType?.let { Text(stringResource(it.label)) }
-                Text(stringResource(R.string.saved_place_latitude, place.latitude))
-                Text(stringResource(R.string.saved_place_longitude, place.longitude))
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) }
-        },
-    )
+    selectedPlace?.let { SavedPlaceMapDialog(it, onDismiss = { placeId = null }) }
 }

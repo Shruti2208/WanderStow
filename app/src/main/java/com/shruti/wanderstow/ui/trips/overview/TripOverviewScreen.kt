@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -32,11 +33,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.itinerary.ItineraryItem
+import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.ui.components.TripActionsMenu
 import com.shruti.wanderstow.ui.components.PageHeader
+import com.shruti.wanderstow.ui.explore.OfflineMapViewModel
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
@@ -54,13 +57,19 @@ internal fun TripOverviewRoute(
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
     onOpenJournal: () -> Unit,
+    onOpenOfflineMap: () -> Unit,
     viewModel: TripOverviewViewModel = hiltViewModel(),
+    mapViewModel: OfflineMapViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val mapStatus by mapViewModel.status.collectAsStateWithLifecycle()
+    LaunchedEffect(mapViewModel) { mapViewModel.load() }
     TripOverviewScreen(
         state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
         viewModel::refreshWeather, viewModel::prepareTrip, viewModel::cancelPreparation,
-    )
+    ) {
+        TripOfflineMapReadiness(mapStatus, mapViewModel::download, mapViewModel::pause, onOpenOfflineMap)
+    }
 }
 
 @Composable
@@ -75,6 +84,7 @@ private fun TripOverviewScreen(
     onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
+    offlineMap: @Composable () -> Unit,
 ) {
     val content = state as? TripOverviewUiState.Content
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -95,6 +105,7 @@ private fun TripOverviewScreen(
                 TripOverviewContent(
                     state, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
                     onRefreshWeather, onPrepareTrip, onCancelPreparation,
+                    offlineMap,
                 )
         }
     }
@@ -110,6 +121,7 @@ private fun TripOverviewContent(
     onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
+    offlineMap: @Composable () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) {
@@ -173,6 +185,7 @@ private fun TripOverviewContent(
             weatherRefreshing = state.weather.status == TripWeatherStatus.Refreshing,
             onPrepareTrip = onPrepareTrip,
             onCancelPreparation = onCancelPreparation,
+            offlineMap = offlineMap,
         )
 
         TripWeatherSection(state.weather, onRefreshWeather, allowRefresh = !state.preparation.isRunning)
@@ -241,6 +254,8 @@ private fun TripOverviewPreview() {
             onRefreshWeather = {},
             onPrepareTrip = {},
             onCancelPreparation = {},
-        )
+        ) {
+            TripOfflineMapReadiness(OfflineMapStatus.Ready, onDownload = {}, onPause = {}, onOpen = {})
+        }
     }
 }
