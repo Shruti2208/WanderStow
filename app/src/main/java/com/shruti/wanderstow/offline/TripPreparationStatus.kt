@@ -4,6 +4,7 @@ internal enum class TripPreparationStatus {
     Idle,
     DownloadingWeather,
     DownloadingPlaces,
+    DownloadingMap,
     Cancelling,
     Cancelled,
     Interrupted,

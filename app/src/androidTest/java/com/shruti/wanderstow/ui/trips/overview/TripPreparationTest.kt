@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.data.local.WanderStowDatabase
 import com.shruti.wanderstow.itinerary.data.ItineraryItemRepositoryImpl
+import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.offline.TripPreparationCoordinator
 import com.shruti.wanderstow.offline.TripPreparationState
 import com.shruti.wanderstow.offline.TripPreparationStatus
@@ -43,6 +44,7 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -56,7 +58,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class TripPreparationTest {
     @Test
-    fun downloadsBothComponentsAndShowsProgressAndReadiness() = runBlocking {
+    fun downloadsAllApplicableComponentsAndResumesOnlyTheMapAfterFailureAndCancellation() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, WanderStowDatabase::class.java).build()
         val store = ViewModelStore()
@@ -67,10 +69,26 @@ class TripPreparationTest {
             trips.createTrip(trip)
             val allowWeather = CompletableDeferred<Unit>()
             val allowPlaces = CompletableDeferred<Unit>()
+            val allowMapFailure = CompletableDeferred<Unit>()
+            var weatherCalls = 0
+            var placesCalls = 0
+            val map = FakeOfflineMapDownloader(OfflineMapStatus.NotSaved).apply {
+                onDownload = {
+                    when (attempts) {
+                        1 -> {
+                            allowMapFailure.await()
+                            OfflineMapStatus.Failed
+                        }
+                        2 -> awaitCancellation()
+                        else -> OfflineMapStatus.Ready
+                    }
+                }
+            }
             val forecast = MutableStateFlow<CachedForecast?>(null)
             val weather = object : WeatherRepository {
                 override fun observeForecast(tripId: UUID) = forecast
                 override suspend fun refresh(trip: Trip): ForecastRefreshResult {
+                    weatherCalls++
                     allowWeather.await()
                     forecast.value = CachedForecast(
                         trip.destination, "Grasmere", Instant.now(), listOf(DailyForecast(date, 20.0, 10.0, 20)),
@@ -84,6 +102,7 @@ class TripPreparationTest {
             }
             val amenities = object : AmenityDiscovery {
                 override suspend fun findNear(destination: PlaceSearchResult): List<NearbyAmenity> {
+                    placesCalls++
                     allowPlaces.await()
                     return listOf(campsite)
                 }
@@ -99,7 +118,7 @@ class TripPreparationTest {
                         SavedPlaceRepositoryImpl(db.savedPlaceDao()),
                         weather,
                         placesPacks,
-                        TripPreparationCoordinator(weather, placesPacks, checkpoints),
+                        TripPreparationCoordinator(weather, placesPacks, checkpoints, map),
                         SavedStateHandle(mapOf(TRIP_ID_ARGUMENT to trip.id.toString())),
                     )
                 }
@@ -116,6 +135,8 @@ class TripPreparationTest {
                 allowWeather.complete(Unit)
                 content.first { it.preparation.status == TripPreparationStatus.DownloadingPlaces }
                 allowPlaces.complete(Unit)
+                content.first { it.preparation.status == TripPreparationStatus.DownloadingMap }
+                allowMapFailure.complete(Unit)
                 val ready = content.first {
                     it.preparation.status == TripPreparationStatus.Complete &&
                         it.offlineReadiness == TripOfflineReadinessUiState(
@@ -124,6 +145,17 @@ class TripPreparationTest {
                 }
                 assertEquals(TripPreparationState(TripPreparationStatus.Complete, true, true), ready.preparation)
                 assertEquals(listOf(campsite), ready.downloadedPlaces?.amenities)
+                assertEquals(OfflineMapStatus.Failed, map.status.value)
+                withContext(Dispatchers.Main) { viewModel.prepareTrip() }
+                map.status.first { it == OfflineMapStatus.Downloading }
+                withContext(Dispatchers.Main) { viewModel.cancelPreparation() }
+                content.first { it.preparation.status == TripPreparationStatus.Cancelled }
+                assertEquals(OfflineMapStatus.Paused, map.status.value)
+                withContext(Dispatchers.Main) { viewModel.prepareTrip() }
+                map.status.first { it == OfflineMapStatus.Ready }
+                assertEquals(3, map.attempts)
+                assertEquals(1, weatherCalls)
+                assertEquals(1, placesCalls)
             }
         } finally {
             withContext(Dispatchers.Main) { store.clear() }
@@ -136,7 +168,7 @@ class TripPreparationTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "preparation-recovery-${UUID.randomUUID()}.db"
         val tripDate = LocalDate.of(2027, 7, 17)
-        val trip = Trip(UUID.randomUUID(), "Lake District", "Grasmere", tripDate, tripDate)
+        val trip = Trip(UUID.randomUUID(), "Lake District", "Windermere", tripDate, tripDate)
         val id = trip.id.toString()
         val store = ViewModelStore()
         val originalPlace = DownloadedAmenityEntity(id, 0, AmenityType.Campsite, "Old campsite", 54.46, -3.02, 90f)
@@ -166,7 +198,7 @@ class TripPreparationTest {
             try {
                 val search = object : PlaceSearch {
                     override suspend fun search(query: String) =
-                        listOf(PlaceSearchResult("Grasmere", null, 54.46, -3.02))
+                        listOf(PlaceSearchResult("Windermere", null, 54.38, -2.91))
                 }
                 val reader = WeatherRepositoryImpl(reopened.forecastDao(), search, OpenMeteoForecast())
                 var weatherCalls = 0
@@ -181,13 +213,14 @@ class TripPreparationTest {
                 }
                 val placesPacks = PlacesPackRepository(reopened.placesPackDao(), search, places)
                 val checkpoints = PreparationCheckpointRepository(reopened.preparationCheckpointDao())
+                val map = FakeOfflineMapDownloader(OfflineMapStatus.NotSaved)
                 val factory = viewModelFactory {
                     initializer {
                         TripOverviewViewModel(
                             TripRepositoryImpl(reopened.tripDao()), ItineraryItemRepositoryImpl(reopened.itineraryItemDao()),
                             PackingListItemRepositoryImpl(reopened.packingListItemDao()),
                             SavedPlaceRepositoryImpl(reopened.savedPlaceDao()), weather,
-                            placesPacks, TripPreparationCoordinator(weather, placesPacks, checkpoints),
+                            placesPacks, TripPreparationCoordinator(weather, placesPacks, checkpoints, map),
                             SavedStateHandle(mapOf(TRIP_ID_ARGUMENT to id)),
                         )
                     }
@@ -215,6 +248,7 @@ class TripPreparationTest {
                     assertEquals(listOf(refreshedPlace), completed.downloadedPlaces?.amenities)
                     assertEquals(before, reopened.forecastDao().observeForTrip(id).first())
                     assertEquals(0, weatherCalls)
+                    assertEquals(0, map.attempts)
                     assertEquals(PreparationCheckpointStatus.Complete, checkpoints.observe(trip.id).first()?.status)
                 }
             } finally {

@@ -6,6 +6,7 @@ import com.shruti.wanderstow.offline.data.local.PlacesPackEntity
 import com.shruti.wanderstow.places.amenity.AmenityDiscovery
 import com.shruti.wanderstow.places.amenity.NearbyAmenity
 import com.shruti.wanderstow.places.search.PlaceSearch
+import com.shruti.wanderstow.places.search.PlaceSearchResult
 import com.shruti.wanderstow.trips.Trip
 import java.time.Instant
 import java.util.UUID
@@ -36,8 +37,9 @@ internal class PlacesPackRepository @Inject constructor(
         }
     }
 
-    suspend fun refresh(trip: Trip): Boolean {
+    suspend fun refresh(trip: Trip, onDestinationResolved: (PlaceSearchResult) -> Unit = {}): Boolean {
         val destination = placeSearch.search(trip.destination).firstOrNull() ?: return false
+        onDestinationResolved(destination)
         val amenities = amenityDiscovery.findForTripPack(destination)
         currentCoroutineContext().ensureActive()
         val tripId = trip.id.toString()

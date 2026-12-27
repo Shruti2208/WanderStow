@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +15,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.maps.OfflineMapStatus
+import com.shruti.wanderstow.offline.TripPreparationState
+import com.shruti.wanderstow.offline.TripPreparationStatus
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.ui.places.SavedPlaceMapDialog
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
@@ -30,31 +33,42 @@ class OfflineTripMapActionsTest {
     val compose = createComposeRule()
 
     @Test
-    fun mapReadinessOffersDownloadPauseResumeAndOpen() {
+    fun tripDownloadOffersCancelResumeAndOpeningTheSavedMap() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val status = mutableStateOf(OfflineMapStatus.NotSaved)
+        val map = mutableStateOf(OfflineMapStatus.NotSaved)
+        val preparation = mutableStateOf(TripPreparationState())
         var opened = false
         compose.setContent {
             WanderStowTheme {
-                Column {
-                    TripOfflineMapReadiness(
-                        status = status.value,
-                        onDownload = { status.value = OfflineMapStatus.Downloading },
-                        onPause = { status.value = OfflineMapStatus.Paused },
-                        onOpen = { opened = true },
-                    )
+                CompositionLocalProvider(LocalInspectionMode provides true) {
+                    Column {
+                        TripMapPreview(map.value, onOpen = { opened = true })
+                        TripDownloadAction(
+                            preparation.value, map.value, usesGrasmereMap = true,
+                            onDownload = {
+                                map.value = OfflineMapStatus.Downloading
+                                preparation.value = TripPreparationState(TripPreparationStatus.DownloadingMap)
+                            },
+                            onCancel = {
+                                map.value = OfflineMapStatus.Paused
+                                preparation.value = TripPreparationState(TripPreparationStatus.Cancelled)
+                            },
+                        )
+                    }
                 }
             }
         }
 
-        compose.onNodeWithText(context.getString(R.string.trip_download_offline_map)).performClick()
+        compose.onNodeWithText(context.getString(R.string.trip_pack_prepare)).performClick()
         compose.onNodeWithText(context.getString(R.string.explore_offline_downloading)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.explore_offline_pause)).performClick()
-        compose.onNodeWithText(context.getString(R.string.explore_offline_paused)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.explore_offline_resume)).performClick()
+        compose.onNodeWithText(context.getString(android.R.string.cancel)).performClick()
+        compose.onNodeWithText(context.getString(R.string.trip_pack_cancelled)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.trip_pack_resume)).performClick()
 
-        compose.runOnIdle { status.value = OfflineMapStatus.Ready }
-        compose.onNodeWithText(context.getString(R.string.explore_offline_ready)).assertIsDisplayed()
+        compose.runOnIdle {
+            map.value = OfflineMapStatus.Ready
+            preparation.value = TripPreparationState(TripPreparationStatus.Complete, true, true)
+        }
         compose.onNodeWithText(context.getString(R.string.trip_open_offline_map)).performClick()
         compose.runOnIdle { assertTrue(opened) }
     }

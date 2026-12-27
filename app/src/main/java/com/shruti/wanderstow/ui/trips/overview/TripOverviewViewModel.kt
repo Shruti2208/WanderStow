@@ -87,13 +87,11 @@ internal class TripOverviewViewModel @Inject constructor(
 
     fun prepareTrip() {
         val content = uiState.value as? TripOverviewUiState.Content ?: return
-        preparationCoordinator.prepareTrip(viewModelScope, content.trip, content.preparation)
+        preparationCoordinator.prepareTrip(
+            viewModelScope, content.trip, content.preparation, content.places,
+            resumeMap = content.canResumeMap && preparationCoordinator.mapStatus.value.canDownload,
+        )
     }
 
     fun cancelPreparation() = preparationCoordinator.cancelPreparation()
-
-    fun refreshWeather() {
-        val content = uiState.value as? TripOverviewUiState.Content ?: return
-        preparationCoordinator.refreshWeather(viewModelScope, content.trip)
-    }
 }

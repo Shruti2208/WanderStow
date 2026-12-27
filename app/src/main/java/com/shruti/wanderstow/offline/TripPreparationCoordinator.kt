@@ -1,8 +1,13 @@
 package com.shruti.wanderstow.offline
 
+import com.shruti.wanderstow.maps.GrasmereRegion
+import com.shruti.wanderstow.maps.OfflineMapDownloader
+import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.offline.data.PlacesPackRepository
 import com.shruti.wanderstow.offline.data.PreparationCheckpointRepository
 import com.shruti.wanderstow.offline.data.PreparationCheckpointStatus
+import com.shruti.wanderstow.places.SavedPlace
+import com.shruti.wanderstow.places.search.PlaceSearchResult
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.weather.TripWeatherStatus
 import com.shruti.wanderstow.weather.data.ForecastRefreshResult
@@ -21,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -29,32 +35,44 @@ internal class TripPreparationCoordinator @Inject constructor(
     private val weatherRepository: WeatherRepository,
     private val placesPackRepository: PlacesPackRepository,
     private val preparationCheckpoints: PreparationCheckpointRepository,
+    private val offlineMap: OfflineMapDownloader,
 ) {
     private var preparationJob: Job? = null
     private val livePreparation = MutableStateFlow<Pair<Trip, TripPreparationState>?>(null)
     private val mutableWeatherRefresh = MutableStateFlow<Pair<Trip, TripWeatherStatus>?>(null)
     val weatherRefresh = mutableWeatherRefresh.asStateFlow()
+    val mapStatus = offlineMap.status
 
     fun observe(tripId: UUID): Flow<TripPreparationSnapshot> = combine(
         livePreparation,
         preparationCheckpoints.observe(tripId).catch { emit(null) },
     ) { live, saved -> TripPreparationSnapshot(live, saved) }
 
-    fun prepareTrip(scope: CoroutineScope, trip: Trip, state: TripPreparationState) {
+    fun prepareTrip(
+        scope: CoroutineScope,
+        trip: Trip,
+        state: TripPreparationState,
+        savedPlaces: List<SavedPlace>,
+        resumeMap: Boolean,
+    ) {
         if (isDownloadRunning()) return
 
-        val previous = state.takeIf { it.canRetry }
+        val previous = state.takeIf { it.canRetry || resumeMap }
         var progress = TripPreparationState(
             weatherDownloaded = previous?.weatherDownloaded == true,
             placesDownloaded = previous?.placesDownloaded == true,
         )
         livePreparation.value = trip to progress.copy(
-            status = if (progress.weatherDownloaded) TripPreparationStatus.DownloadingPlaces
-            else TripPreparationStatus.DownloadingWeather,
+            status = when {
+                !progress.weatherDownloaded -> TripPreparationStatus.DownloadingWeather
+                !progress.placesDownloaded -> TripPreparationStatus.DownloadingPlaces
+                else -> TripPreparationStatus.DownloadingMap
+            },
         )
         // Finish cancellation before allowing a retry, so an old attempt cannot update a newer one.
         preparationJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var attemptId: UUID? = null
+            var resolvedDestination: PlaceSearchResult? = null
             try {
                 attemptId = preparationCheckpoints.start(trip, progress.weatherDownloaded, progress.placesDownloaded)
                 if (!progress.weatherDownloaded) {
@@ -68,7 +86,7 @@ internal class TripPreparationCoordinator @Inject constructor(
                 }
                 if (!progress.placesDownloaded) {
                     livePreparation.value = trip to progress.copy(status = TripPreparationStatus.DownloadingPlaces)
-                    val downloaded = downloadPlaces(trip)
+                    val downloaded = downloadPlaces(trip) { resolvedDestination = it }
                     ensureActive()
                     progress = progress.copy(placesDownloaded = downloaded)
                 }
@@ -76,6 +94,14 @@ internal class TripPreparationCoordinator @Inject constructor(
                     trip.id, attemptId, progress.weatherDownloaded, progress.placesDownloaded,
                     PreparationCheckpointStatus.Complete,
                 )
+                if (offlineMap.status.value != OfflineMapStatus.Ready &&
+                    offlineMap.status.value != OfflineMapStatus.LimitReached &&
+                    canDownloadMap(trip, savedPlaces, resolvedDestination)
+                ) {
+                    livePreparation.value = trip to progress.copy(status = TripPreparationStatus.DownloadingMap)
+                    offlineMap.downloadForTrip()
+                    ensureActive()
+                }
                 livePreparation.value = trip to progress.copy(status = TripPreparationStatus.Complete)
             } catch (cancelled: CancellationException) {
                 if (livePreparation.value?.second?.status == TripPreparationStatus.Cancelling) {
@@ -97,6 +123,21 @@ internal class TripPreparationCoordinator @Inject constructor(
         }
     }
 
+    private suspend fun canDownloadMap(
+        trip: Trip,
+        savedPlaces: List<SavedPlace>,
+        resolvedDestination: PlaceSearchResult?,
+    ): Boolean {
+        if (savedPlaces.any { GrasmereRegion.contains(it.latitude, it.longitude) }) return true
+        if (resolvedDestination != null) {
+            return GrasmereRegion.contains(resolvedDestination.latitude, resolvedDestination.longitude)
+        }
+        val pack = placesPackRepository.observe(trip.id).first()?.takeIf { it.destination == trip.destination }
+        val latitude = pack?.destinationLatitude ?: return false
+        val longitude = pack.destinationLongitude ?: return false
+        return GrasmereRegion.contains(latitude, longitude)
+    }
+
     fun cancelPreparation() {
         val (trip, progress) = livePreparation.value ?: return
         if (!progress.isRunning || progress.status == TripPreparationStatus.Cancelling) return
@@ -105,22 +146,16 @@ internal class TripPreparationCoordinator @Inject constructor(
         preparationJob?.cancel()
     }
 
-    private suspend fun downloadPlaces(trip: Trip): Boolean = try {
-        placesPackRepository.refresh(trip)
+    private suspend fun downloadPlaces(trip: Trip, onDestinationResolved: (PlaceSearchResult) -> Unit): Boolean = try {
+        placesPackRepository.refresh(trip, onDestinationResolved)
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {
         false
     }
 
-    fun refreshWeather(scope: CoroutineScope, trip: Trip) {
-        if (isDownloadRunning()) return
-
-        scope.launch { downloadWeather(trip) }
-    }
-
     private fun isDownloadRunning(): Boolean =
-        mutableWeatherRefresh.value?.second == TripWeatherStatus.Refreshing || livePreparation.value?.second?.isRunning == true
+        livePreparation.value?.second?.isRunning == true
 
     private suspend fun downloadWeather(trip: Trip): TripWeatherStatus {
         mutableWeatherRefresh.value = trip to TripWeatherStatus.Refreshing

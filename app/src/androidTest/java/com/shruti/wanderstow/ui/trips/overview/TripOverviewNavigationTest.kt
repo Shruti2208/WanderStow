@@ -90,7 +90,7 @@ class TripOverviewNavigationTest {
                 compose.onNodeWithText(trip.name).assertIsDisplayed()
                 compose.onNodeWithText(trip.destination).assertIsDisplayed()
                 compose.onNodeWithText(coverageNotice).assertIsDisplayed()
-                compose.onNodeWithText(itinerary.title).assertIsDisplayed()
+                compose.onNodeWithText(itinerary.title).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText(place.name).performScrollTo().assertIsDisplayed()
 
                 compose.onNodeWithText(context.getString(R.string.trip_itinerary)).performScrollTo().performClick()

@@ -238,8 +238,6 @@
     <string name="explore_saved_to_trip">Saved to %1$s</string>
 
     <string name="trip_weather_title">Weather</string>
-    <string name="trip_weather_get">Get forecast</string>
-    <string name="trip_weather_refresh">Refresh forecast</string>
     <string name="trip_weather_empty">Get a daily forecast for your trip dates and keep it for offline use.</string>
     <string name="trip_weather_refreshing">Fetching forecast…</string>
     <string name="trip_weather_destination_not_found">Couldn’t find this destination. Try adding the town or region to the trip destination.</string>
@@ -303,8 +301,9 @@
     <string name="amenity_type_and_distance">%1$s · %2$.1f km away</string>
     <string name="amenity_attribution">© OpenStreetMap contributors</string>
 
-    <string name="trip_pack_prepare">Prepare trip</string>
-    <string name="trip_download_offline_map">Download offline map</string>
+    <string name="trip_pack_prepare">Download trip</string>
+    <string name="trip_map_preview">Grasmere map preview</string>
+    <string name="trip_map_preview_unavailable">Map preview unavailable. The saved map can be opened when ready.</string>
     <string name="trip_open_offline_map">Open offline map</string>
     <string name="trip_reminders_channel">Trip reminders</string>
     <string name="trip_reminder_notification">%1$s · Starts %2$s</string>
@@ -321,13 +320,13 @@
     <string name="trip_reminder_update_failed">Could not update the reminder. Try again.</string>
     <string name="trip_reminder_notifications_off">Allow notifications to receive trip reminders.</string>
     <string name="trip_reminder_notification_settings">Notification settings</string>
-    <string name="trip_pack_retry">Retry preparation</string>
-    <string name="trip_pack_resume">Resume preparation</string>
+    <string name="trip_pack_retry">Retry trip download</string>
+    <string name="trip_pack_resume">Resume trip download</string>
     <string name="trip_pack_interrupted">Preparation stopped before it finished. Saved downloads are still available.</string>
     <string name="trip_pack_cancelling">Cancelling preparation…</string>
     <string name="trip_pack_cancelled">Preparation cancelled. Saved downloads are still available.</string>
-    <string name="trip_pack_weather_progress">Step 1 of 2 · Downloading Weather…</string>
-    <string name="trip_pack_places_progress">Step 2 of 2 · Downloading Places…</string>
+    <string name="trip_pack_weather_progress">Downloading weather…</string>
+    <string name="trip_pack_places_progress">Downloading places…</string>
     <string name="trip_pack_complete">Weather and Places saved for offline use.</string>
     <string name="trip_pack_places_failed">Weather saved. Couldn’t download Places.</string>
     <string name="trip_pack_weather_failed">Places saved. Couldn’t download Weather for these dates.</string>

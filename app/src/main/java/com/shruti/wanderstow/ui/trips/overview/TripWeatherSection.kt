@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +32,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-internal fun TripWeatherSection(state: TripWeatherUiState, onRefresh: () -> Unit, allowRefresh: Boolean = true) {
+internal fun TripWeatherSection(state: TripWeatherUiState) {
     val forecast = state.forecast
     val refreshing = state.status == TripWeatherStatus.Refreshing
     val locale = LocalConfiguration.current.locales[0]
@@ -99,14 +98,6 @@ internal fun TripWeatherSection(state: TripWeatherUiState, onRefresh: () -> Unit
                 )
             }
             if (refreshing) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            OutlinedButton(
-                onClick = onRefresh,
-                enabled = !refreshing && allowRefresh,
-                shape = MaterialTheme.shapes.small,
-            ) {
-                val action = if (forecast == null) R.string.trip_weather_get else R.string.trip_weather_refresh
-                Text(stringResource(action))
-            }
         }
     }
 }

@@ -1,12 +1,15 @@
 package com.shruti.wanderstow.ui.trips.overview
 
 import com.shruti.wanderstow.itinerary.ItineraryItem
+import com.shruti.wanderstow.maps.GrasmereRegion
 import com.shruti.wanderstow.offline.TripPreparationState
 import com.shruti.wanderstow.offline.data.PreparedPlaces
 import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.ui.trips.TripOfflineReadinessUiState
+import com.shruti.wanderstow.ui.trips.MapCoverage
+import com.shruti.wanderstow.ui.trips.Readiness
 
 internal sealed interface TripOverviewUiState {
     data object Loading : TripOverviewUiState
@@ -22,6 +25,14 @@ internal sealed interface TripOverviewUiState {
         val offlineReadiness: TripOfflineReadinessUiState = TripOfflineReadinessUiState(),
     ) : TripOverviewUiState {
         val packedCount: Int = packing.count(PackingListItem::isPacked)
+        val usesGrasmereMap: Boolean
+            get() = offlineReadiness.destinationCoverage == MapCoverage.Inside ||
+                places.any { GrasmereRegion.contains(it.latitude, it.longitude) }
+
+        val canResumeMap: Boolean
+            get() = usesGrasmereMap && preparation.weatherDownloaded && preparation.placesDownloaded &&
+                (offlineReadiness.weather == Readiness.Ready || offlineReadiness.weather == Readiness.Partial) &&
+                offlineReadiness.places == Readiness.Ready
     }
 
     data object Unavailable : TripOverviewUiState

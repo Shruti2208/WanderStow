@@ -48,7 +48,6 @@ import com.shruti.wanderstow.ui.trips.reminder.TripReminderSection
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
-import com.shruti.wanderstow.weather.TripWeatherStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -71,12 +70,10 @@ internal fun TripOverviewRoute(
     LaunchedEffect(mapViewModel) { mapViewModel.load() }
     TripOverviewScreen(
         state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
-        viewModel::refreshWeather, viewModel::prepareTrip, viewModel::cancelPreparation,
-        mapStatus,
+        viewModel::prepareTrip, viewModel::cancelPreparation,
+        mapStatus, onOpenOfflineMap,
         reminder = { trip -> TripReminderSection(trip) },
-    ) {
-        TripOfflineMapReadiness(mapStatus, mapViewModel::download, mapViewModel::pause, onOpenOfflineMap)
-    }
+    )
 }
 
 @Composable
@@ -88,12 +85,11 @@ private fun TripOverviewScreen(
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
     onOpenJournal: () -> Unit,
-    onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
     mapStatus: OfflineMapStatus,
+    onOpenOfflineMap: () -> Unit,
     reminder: @Composable (Trip) -> Unit = {},
-    offlineMap: @Composable () -> Unit,
 ) {
     val content = state as? TripOverviewUiState.Content
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -113,8 +109,8 @@ private fun TripOverviewScreen(
             is TripOverviewUiState.Content ->
                 TripOverviewContent(
                     state, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
-                    onRefreshWeather, onPrepareTrip, onCancelPreparation,
-                    mapStatus, reminder, offlineMap,
+                    onPrepareTrip, onCancelPreparation,
+                    mapStatus, onOpenOfflineMap, reminder,
                 )
         }
     }
@@ -127,12 +123,11 @@ private fun TripOverviewContent(
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
     onOpenJournal: () -> Unit,
-    onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
     mapStatus: OfflineMapStatus,
+    onOpenOfflineMap: () -> Unit,
     reminder: @Composable (Trip) -> Unit,
-    offlineMap: @Composable () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) {
@@ -155,6 +150,12 @@ private fun TripOverviewContent(
         ) {
             Text(trip.destination, style = MaterialTheme.typography.titleLarge)
             OverviewDetail(if (trip.startDate == trip.endDate) start else stringResource(R.string.trip_overview_dates, start, end))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            TripMapPreview(mapStatus, onOpenOfflineMap)
+            TripDownloadAction(
+                state.preparation, mapStatus, state.usesGrasmereMap, onPrepareTrip, onCancelPreparation,
+            )
         }
         TripOfflineReadinessSummary(state.offlineReadiness, mapStatus)
 
@@ -194,15 +195,10 @@ private fun TripOverviewContent(
         OverviewSection(R.string.journal_timeline_title, onOpenJournal) {}
         TripOfflineReadinessSection(
             state.offlineReadiness,
-            state.preparation,
             state.downloadedPlaces,
-            weatherRefreshing = state.weather.status == TripWeatherStatus.Refreshing,
-            onPrepareTrip = onPrepareTrip,
-            onCancelPreparation = onCancelPreparation,
-            offlineMap = offlineMap,
         )
 
-        TripWeatherSection(state.weather, onRefreshWeather, allowRefresh = !state.preparation.isRunning)
+        TripWeatherSection(state.weather)
     }
 }
 
@@ -268,12 +264,10 @@ private fun TripOverviewPreview() {
             onOpenPacking = {},
             onOpenPlaces = {},
             onOpenJournal = {},
-            onRefreshWeather = {},
             onPrepareTrip = {},
             onCancelPreparation = {},
             mapStatus = OfflineMapStatus.Ready,
-        ) {
-            TripOfflineMapReadiness(OfflineMapStatus.Ready, onDownload = {}, onPause = {}, onOpen = {})
-        }
+            onOpenOfflineMap = {},
+        )
     }
 }

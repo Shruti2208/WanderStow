@@ -13,7 +13,8 @@ internal data class TripPreparationState(
 ) {
     val isRunning: Boolean
         get() = status == TripPreparationStatus.DownloadingWeather ||
-            status == TripPreparationStatus.DownloadingPlaces || status == TripPreparationStatus.Cancelling
+            status == TripPreparationStatus.DownloadingPlaces || status == TripPreparationStatus.DownloadingMap ||
+            status == TripPreparationStatus.Cancelling
 
     val canRetry: Boolean
         get() = status == TripPreparationStatus.Cancelled || status == TripPreparationStatus.Interrupted ||

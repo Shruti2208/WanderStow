@@ -1,6 +1,7 @@
 package com.shruti.wanderstow.ui.trips.overview
 
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.data.local.WanderStowDatabase
 import com.shruti.wanderstow.itinerary.data.ItineraryItemRepositoryImpl
+import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.offline.TripPreparationCoordinator
 import com.shruti.wanderstow.offline.TripPreparationStatus
 import com.shruti.wanderstow.offline.data.PlacesPackRepository
@@ -33,7 +35,6 @@ import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.TripRepositoryImpl
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
-import com.shruti.wanderstow.weather.TripWeatherStatus
 import com.shruti.wanderstow.weather.data.ForecastRefreshResult
 import com.shruti.wanderstow.weather.data.OpenMeteoForecast
 import com.shruti.wanderstow.weather.data.WeatherRepository
@@ -110,7 +111,9 @@ class TripPreparationActionsTest {
                         PackingListItemRepositoryImpl(db.packingListItemDao()),
                         SavedPlaceRepositoryImpl(db.savedPlaceDao()), weather,
                         placesPacks,
-                        TripPreparationCoordinator(weather, placesPacks, checkpoints),
+                        TripPreparationCoordinator(
+                            weather, placesPacks, checkpoints, FakeOfflineMapDownloader(OfflineMapStatus.Ready),
+                        ),
                         SavedStateHandle(mapOf(TRIP_ID_ARGUMENT to tripId)),
                     )
                 }
@@ -123,12 +126,12 @@ class TripPreparationActionsTest {
                 val content = state as? TripOverviewUiState.Content
                 WanderStowTheme {
                     if (content != null) {
-                        TripOfflineReadinessSection(
-                            content.offlineReadiness, content.preparation, content.downloadedPlaces,
-                            content.weather.status == TripWeatherStatus.Refreshing,
-                            viewModel::prepareTrip, viewModel::cancelPreparation,
-                            offlineMap = {},
-                        )
+                        Column {
+                            TripDownloadAction(
+                                content.preparation, OfflineMapStatus.Ready, content.usesGrasmereMap,
+                                viewModel::prepareTrip, viewModel::cancelPreparation,
+                            )
+                        }
                     }
                 }
             }

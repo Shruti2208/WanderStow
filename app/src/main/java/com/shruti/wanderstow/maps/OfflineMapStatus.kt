@@ -8,5 +8,8 @@ internal enum class OfflineMapStatus {
     Paused,
     Ready,
     Failed,
-    LimitReached,
+    LimitReached;
+
+    val canDownload: Boolean
+        get() = this == NotSaved || this == Paused || this == Failed
 }
