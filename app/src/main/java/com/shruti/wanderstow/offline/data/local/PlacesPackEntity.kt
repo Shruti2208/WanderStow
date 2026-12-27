@@ -20,4 +20,6 @@ internal data class PlacesPackEntity(
     @PrimaryKey val tripId: String,
     val destination: String,
     val preparedAtMillis: Long,
+    val destinationLatitude: Double? = null,
+    val destinationLongitude: Double? = null,
 )

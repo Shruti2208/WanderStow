@@ -313,6 +313,23 @@ class WanderStowDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migratingFromVersionThirteenPreservesPreparedPlacesWithoutInventingCoverage() = runBlocking {
+        val pack = PlacesPackEntity(active.id.toString(), active.destination, 1_800_000_000_000)
+        withMigratedDatabase(fromVersion = 13, seed = {
+            seedTrips()
+            insertOrThrow("places_packs", null, contentValuesOf(
+                "tripId" to pack.tripId, "destination" to pack.destination, "preparedAtMillis" to pack.preparedAtMillis,
+            ))
+        }) { database ->
+            val packs = database.placesPackDao()
+            assertEquals(pack, packs.observe(pack.tripId).first()?.pack)
+            val resolved = pack.copy(destinationLatitude = 54.46, destinationLongitude = -3.02)
+            packs.replace(resolved, emptyList())
+            assertEquals(resolved, packs.observe(pack.tripId).first()?.pack)
+        }
+    }
+
     private suspend fun withMigratedDatabase(
         fromVersion: Int,
         seed: SQLiteDatabase.() -> Unit,
@@ -329,7 +346,7 @@ class WanderStowDatabaseMigrationTest {
             // Opening through the app's Room database exercises migration registration and validation.
             val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, name).build()
             try {
-                assertEquals(13, database.openHelper.readableDatabase.version)
+                assertEquals(14, database.openHelper.readableDatabase.version)
                 verify(database)
             } finally {
                 database.close()

@@ -43,6 +43,24 @@
     <string name="trip_status_ready">Ready</string>
     <string name="trip_status_stale">Stale</string>
     <string name="trip_status_not_saved">Not saved</string>
+    <string name="trip_status_partial">Some dates only</string>
+    <string name="trip_summary_ready">Ready offline</string>
+    <string name="trip_summary_checking">Checking offline readiness…</string>
+    <string name="trip_summary_incomplete">Offline preparation incomplete</string>
+    <string name="trip_summary_components">Weather: %1$s · Places: %2$s</string>
+    <string name="trip_summary_map">Offline map (Grasmere area only): %1$s</string>
+    <string name="trip_summary_destination_outside">Trip destination is outside this map.</string>
+    <string name="trip_summary_destination_unknown">Trip destination coverage is unverified.</string>
+    <string name="trip_summary_places_unknown">Saved place coverage is unavailable.</string>
+    <plurals name="trip_summary_places_outside">
+        <item quantity="one">%d saved place is outside this map.</item>
+        <item quantity="other">%d saved places are outside this map.</item>
+    </plurals>
+    <string name="trip_map_status_checking">Checking…</string>
+    <string name="trip_map_status_downloading">Downloading</string>
+    <string name="trip_map_status_paused">Paused</string>
+    <string name="trip_map_status_unavailable">Unavailable</string>
+    <string name="trip_map_status_limit">Download limit reached</string>
     <string name="trip_itinerary">Itinerary</string>
     <string name="trip_back_to_trips">Back to trips</string>
     <string name="trip_back_to_overview">Back to overview</string>

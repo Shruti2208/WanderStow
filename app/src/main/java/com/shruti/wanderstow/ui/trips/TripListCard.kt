@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.ui.components.TripActionsMenu
@@ -41,6 +42,8 @@ import java.time.temporal.ChronoUnit
 internal fun ActiveTripCard(
     trip: Trip,
     cover: TripCover?,
+    readiness: TripOfflineReadinessUiState?,
+    mapStatus: OfflineMapStatus,
     onEdit: () -> Unit,
     onOverview: () -> Unit,
 ) {
@@ -83,6 +86,7 @@ internal fun ActiveTripCard(
                     ),
                 )
                 TripDates(trip, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
+                TripOfflineReadinessSummary(readiness, mapStatus, modifier = Modifier.padding(top = 12.dp))
                 HorizontalDivider(
                     modifier = Modifier.padding(top = 14.dp, bottom = 12.dp),
                     color = colors.outlineVariant,

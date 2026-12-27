@@ -6,6 +6,7 @@ import com.shruti.wanderstow.offline.data.PreparedPlaces
 import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
+import com.shruti.wanderstow.ui.trips.TripOfflineReadinessUiState
 
 internal sealed interface TripOverviewUiState {
     data object Loading : TripOverviewUiState

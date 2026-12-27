@@ -8,10 +8,10 @@ import com.shruti.wanderstow.offline.TripPreparationCoordinator
 import com.shruti.wanderstow.offline.data.PlacesPackRepository
 import com.shruti.wanderstow.packing.data.PackingListItemRepository
 import com.shruti.wanderstow.places.data.SavedPlaceRepository
-import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.TripRepository
-import com.shruti.wanderstow.ui.trips.Readiness
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
+import com.shruti.wanderstow.ui.trips.forTrip
+import com.shruti.wanderstow.ui.trips.tripOfflineReadiness
 import com.shruti.wanderstow.weather.TripWeatherStatus
 import com.shruti.wanderstow.weather.data.WeatherRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -65,31 +65,17 @@ internal class TripOverviewViewModel @Inject constructor(
     ) { state, forecast, refresh, preparedPlaces, preparation ->
         if (state !is TripOverviewUiState.Content) return@combine state
         val trip = state.trip
-        // Trip edits can invalidate a previously saved forecast or remove some of its dates.
-        val relevantForecast = forecast?.takeIf { it.destination == trip.destination }?.let { saved ->
-            val days = saved.days.filter { it.date in trip.startDate..trip.endDate }
-            saved.copy(days = days).takeIf { days.isNotEmpty() }
-        }
+        val relevantForecast = forecast?.forTrip(trip)
         val status = when {
             refresh?.second == TripWeatherStatus.Refreshing -> TripWeatherStatus.Refreshing
             refresh?.first == trip -> refresh.second
             else -> TripWeatherStatus.Idle
         }
-        val weather = TripWeatherUiState(relevantForecast, status)
-        val now = Instant.now()
-        val weatherReadiness = when {
-            forecast == null -> Readiness.NotSaved
-            relevantForecast == null || weather.isStale(now) -> Readiness.Stale
-            else -> Readiness.Ready
-        }
         state.copy(
-            weather = weather,
+            weather = TripWeatherUiState(relevantForecast, status),
             downloadedPlaces = preparedPlaces,
             preparation = preparation.forTrip(trip, relevantForecast, preparedPlaces),
-            offlineReadiness = TripOfflineReadinessUiState(
-                weather = weatherReadiness,
-                places = preparedPlaces?.readiness(trip.destination, now) ?: Readiness.NotSaved,
-            ),
+            offlineReadiness = tripOfflineReadiness(trip, forecast, preparedPlaces, state.places, Instant.now()),
         )
     }
 

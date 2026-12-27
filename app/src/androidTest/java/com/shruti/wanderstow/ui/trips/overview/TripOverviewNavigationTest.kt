@@ -47,8 +47,10 @@ class TripOverviewNavigationTest {
         val itinerary = ItineraryItem(UUID.randomUUID(), trip.id, date, "Riverside walk", 0)
         val packing = PackingListItem(UUID.randomUUID(), trip.id, "Headlamp")
         val place = SavedPlace(UUID.randomUUID(), trip.id, "Grasmere village", 54.46051, -3.02217)
+        val outsidePlace = SavedPlace(UUID.randomUUID(), trip.id, "Windermere pier", 54.38, -2.91)
         val database = Room.databaseBuilder(context, WanderStowDatabase::class.java, "wanderstow.db").build()
         val back = context.getString(R.string.trip_back_to_overview)
+        val coverageNotice = context.resources.getQuantityString(R.plurals.trip_summary_places_outside, 1, 1)
 
         try {
             runBlocking {
@@ -56,6 +58,7 @@ class TripOverviewNavigationTest {
                 database.itineraryItemDao().insert(itinerary.toEntity())
                 database.packingListItemDao().insert(packing.toEntity())
                 database.savedPlaceDao().insert(place.toEntity())
+                database.savedPlaceDao().insert(outsidePlace.toEntity())
                 database.placesPackDao().replace(
                     PlacesPackEntity(trip.id.toString(), trip.destination, Instant.now().toEpochMilli()),
                     emptyList(),
@@ -86,6 +89,7 @@ class TripOverviewNavigationTest {
                 }
                 compose.onNodeWithText(trip.name).assertIsDisplayed()
                 compose.onNodeWithText(trip.destination).assertIsDisplayed()
+                compose.onNodeWithText(coverageNotice).assertIsDisplayed()
                 compose.onNodeWithText(itinerary.title).assertIsDisplayed()
                 compose.onNodeWithText(place.name).performScrollTo().assertIsDisplayed()
 

@@ -10,9 +10,17 @@ internal object GrasmereRegion {
     const val MAX_TILES = 3_000L
     const val MAX_BYTES = 50_000_000L
 
-    val center = LatLng(54.4589, -3.0246)
-    val bounds = LatLngBounds.from(54.50, -2.95, 54.41, -3.10)
-    val cameraBounds = LatLngBounds.from(54.48, -2.98, 54.43, -3.07)
+    private const val NORTH = 54.50
+    private const val EAST = -2.95
+    private const val SOUTH = 54.41
+    private const val WEST = -3.10
+
+    val center by lazy { LatLng(54.4589, -3.0246) }
+    private val bounds by lazy { LatLngBounds.from(NORTH, EAST, SOUTH, WEST) }
+    val cameraBounds by lazy { LatLngBounds.from(54.48, -2.98, 54.43, -3.07) }
+
+    fun contains(latitude: Double, longitude: Double): Boolean =
+        latitude in SOUTH..NORTH && longitude in WEST..EAST
 
     // The extra coverage around the camera area supplies tiles along the viewport edges.
     fun definition(pixelRatio: Float) =

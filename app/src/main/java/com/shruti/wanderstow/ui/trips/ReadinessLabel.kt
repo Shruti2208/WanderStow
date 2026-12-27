@@ -8,25 +8,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.annotation.StringRes
 import com.shruti.wanderstow.R
 
-internal enum class Readiness {
-    Ready,
-    Stale,
-    NotSaved,
+internal enum class Readiness(@param:StringRes val label: Int) {
+    Ready(R.string.trip_status_ready),
+    Stale(R.string.trip_status_stale),
+    Partial(R.string.trip_status_partial),
+    NotSaved(R.string.trip_status_not_saved),
 }
 
 @Composable
 internal fun ReadinessLabel(readiness: Readiness, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val (label, background, foreground) = when (readiness) {
-        Readiness.Ready -> Triple(R.string.trip_status_ready, colors.primaryContainer, colors.onPrimaryContainer)
-        Readiness.Stale -> Triple(R.string.trip_status_stale, colors.tertiaryContainer, colors.onTertiaryContainer)
-        Readiness.NotSaved -> Triple(R.string.trip_status_not_saved, colors.surfaceContainerHigh, colors.onSurface)
+    val (background, foreground) = when (readiness) {
+        Readiness.Ready -> colors.primaryContainer to colors.onPrimaryContainer
+        Readiness.Stale, Readiness.Partial -> colors.tertiaryContainer to colors.onTertiaryContainer
+        Readiness.NotSaved -> colors.surfaceContainerHigh to colors.onSurface
     }
 
     Text(
-        text = stringResource(label),
+        text = stringResource(readiness.label),
         color = foreground,
         style = MaterialTheme.typography.labelLarge,
         modifier = modifier

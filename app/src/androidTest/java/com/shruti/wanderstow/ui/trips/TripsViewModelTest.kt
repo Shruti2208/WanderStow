@@ -8,10 +8,18 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.data.local.WanderStowDatabase
+import com.shruti.wanderstow.offline.data.PlacesPackRepository
+import com.shruti.wanderstow.offline.data.local.PlacesPackEntity
+import com.shruti.wanderstow.places.amenity.AmenityDiscovery
+import com.shruti.wanderstow.places.data.SavedPlaceRepositoryImpl
+import com.shruti.wanderstow.places.search.PlaceSearch
+import com.shruti.wanderstow.places.search.PlaceSearchResult
 import com.shruti.wanderstow.trips.cover.TripCoverRepository
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.TripRepositoryImpl
 import com.shruti.wanderstow.trips.data.local.toEntity
+import com.shruti.wanderstow.weather.data.OpenMeteoForecast
+import com.shruti.wanderstow.weather.data.WeatherRepositoryImpl
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -39,7 +47,22 @@ class TripsViewModelTest {
                 val covers = object : TripCoverRepository {
                     override suspend fun load(destination: String) = null
                 }
-                val factory = viewModelFactory { initializer { TripsViewModel(TripRepositoryImpl(dao), covers) } }
+                val search = object : PlaceSearch {
+                    override suspend fun search(query: String): List<PlaceSearchResult> = error("Offline read")
+                }
+                val discovery = object : AmenityDiscovery {
+                    override suspend fun findNear(destination: PlaceSearchResult) = error("Offline read")
+                }
+                val factory = viewModelFactory {
+                    initializer {
+                        TripsViewModel(
+                            TripRepositoryImpl(dao), covers,
+                            WeatherRepositoryImpl(database.forecastDao(), search, OpenMeteoForecast()),
+                            PlacesPackRepository(database.placesPackDao(), search, discovery),
+                            SavedPlaceRepositoryImpl(database.savedPlaceDao()),
+                        )
+                    }
+                }
                 ViewModelProvider.create(store, factory)[TripsViewModel::class]
             }
             assertEquals(TripsUiState.Loading, viewModel.uiState.value)
@@ -72,6 +95,14 @@ class TripsViewModelTest {
                 TripsUiState.Content(listOf(active), listOf(archived)),
                 withTimeout(5_000) { observed.await() },
             )
+            val coverage = async {
+                viewModel.observeReadiness(active).first { it.destinationCoverage == MapCoverage.Outside }
+            }
+            database.placesPackDao().replace(
+                PlacesPackEntity(active.id.toString(), active.destination, Instant.now().toEpochMilli(), 52.0, -3.0),
+                emptyList(),
+            )
+            assertEquals(Readiness.Ready, withTimeout(5_000) { coverage.await() }.places)
         } finally {
             withContext(Dispatchers.Main) { store.clear() }
             database.close()

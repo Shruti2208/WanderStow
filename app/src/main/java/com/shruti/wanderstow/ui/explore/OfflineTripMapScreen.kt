@@ -24,7 +24,6 @@ import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.places.SavedPlaceMapDialog
 import com.shruti.wanderstow.ui.places.SavedPlacesUiState
 import com.shruti.wanderstow.ui.places.SavedPlacesViewModel
-import org.maplibre.android.geometry.LatLng
 
 @Composable
 internal fun OfflineTripMapRoute(
@@ -39,7 +38,7 @@ internal fun OfflineTripMapRoute(
     var selectedPlaceId by rememberSaveable { mutableStateOf<String?>(null) }
     val visiblePlaces = remember(placesState) {
         (placesState as? SavedPlacesUiState.Content)?.places.orEmpty().filter { place ->
-            GrasmereRegion.bounds.contains(LatLng(place.latitude, place.longitude))
+            GrasmereRegion.contains(place.latitude, place.longitude)
         }
     }
 

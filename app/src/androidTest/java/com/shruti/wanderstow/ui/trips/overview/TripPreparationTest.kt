@@ -28,6 +28,8 @@ import com.shruti.wanderstow.places.search.PlaceSearchResult
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.TripRepositoryImpl
 import com.shruti.wanderstow.ui.trips.Readiness
+import com.shruti.wanderstow.ui.trips.MapCoverage
+import com.shruti.wanderstow.ui.trips.TripOfflineReadinessUiState
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
 import com.shruti.wanderstow.weather.DailyForecast
 import com.shruti.wanderstow.weather.data.CachedForecast
@@ -116,7 +118,9 @@ class TripPreparationTest {
                 allowPlaces.complete(Unit)
                 val ready = content.first {
                     it.preparation.status == TripPreparationStatus.Complete &&
-                        it.offlineReadiness == TripOfflineReadinessUiState(Readiness.Ready, Readiness.Ready)
+                        it.offlineReadiness == TripOfflineReadinessUiState(
+                            Readiness.Ready, Readiness.Ready, MapCoverage.Inside, savedPlacesOutsideMap = 0,
+                        )
                 }
                 assertEquals(TripPreparationState(TripPreparationStatus.Complete, true, true), ready.preparation)
                 assertEquals(listOf(campsite), ready.downloadedPlaces?.amenities)

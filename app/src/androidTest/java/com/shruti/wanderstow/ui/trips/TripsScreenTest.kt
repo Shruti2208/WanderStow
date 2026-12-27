@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.trips.cover.TripCoverCredit
@@ -23,6 +24,7 @@ import com.shruti.wanderstow.ui.theme.WanderStowTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +55,12 @@ class TripsScreenTest {
                     onEditTrip = { editedTrip = it },
                     onOpenOverview = { openedTrip = it },
                     loadCover = { null },
+                    mapStatus = OfflineMapStatus.Ready,
+                    observeReadiness = {
+                        flowOf(TripOfflineReadinessUiState(
+                            Readiness.Ready, Readiness.Ready, MapCoverage.Outside, savedPlacesOutsideMap = 1,
+                        ))
+                    },
                 )
             }
         }
@@ -62,6 +70,11 @@ class TripsScreenTest {
 
         activeTab.assertIsSelected()
         compose.onNodeWithText(active.name).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.trip_summary_incomplete)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.trip_summary_destination_outside)).assertIsDisplayed()
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.trip_summary_places_outside, 1, 1))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.trip_summary_ready)).assertDoesNotExist()
         compose.onNodeWithText(archived.name).assertDoesNotExist()
 
         archivedTab.performClick().assertIsSelected()
@@ -118,6 +131,8 @@ class TripsScreenTest {
                             assertEquals(trip.destination, destination)
                             cover
                         },
+                        mapStatus = OfflineMapStatus.NotSaved,
+                        observeReadiness = { flowOf(TripOfflineReadinessUiState()) },
                     )
                 }
             }

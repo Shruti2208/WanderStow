@@ -48,6 +48,8 @@ class PlacesPackRepositoryTest {
             assertTrue(repository.refresh(trip))
             val original = checkNotNull(repository.observe(trip.id).first())
             assertEquals(listOf(campsite), original.amenities)
+            assertEquals(destination.latitude, original.destinationLatitude)
+            assertEquals(destination.longitude, original.destinationLongitude)
 
             next = Result.failure(IOException("Unavailable"))
             assertTrue(runCatching { repository.refresh(trip) }.exceptionOrNull() is IOException)

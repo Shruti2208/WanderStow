@@ -40,6 +40,10 @@ import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.ui.components.TripActionsMenu
 import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.explore.OfflineMapViewModel
+import com.shruti.wanderstow.ui.trips.MapCoverage
+import com.shruti.wanderstow.ui.trips.Readiness
+import com.shruti.wanderstow.ui.trips.TripOfflineReadinessSummary
+import com.shruti.wanderstow.ui.trips.TripOfflineReadinessUiState
 import com.shruti.wanderstow.ui.trips.reminder.TripReminderSection
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
@@ -68,6 +72,7 @@ internal fun TripOverviewRoute(
     TripOverviewScreen(
         state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
         viewModel::refreshWeather, viewModel::prepareTrip, viewModel::cancelPreparation,
+        mapStatus,
         reminder = { trip -> TripReminderSection(trip) },
     ) {
         TripOfflineMapReadiness(mapStatus, mapViewModel::download, mapViewModel::pause, onOpenOfflineMap)
@@ -86,6 +91,7 @@ private fun TripOverviewScreen(
     onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
+    mapStatus: OfflineMapStatus,
     reminder: @Composable (Trip) -> Unit = {},
     offlineMap: @Composable () -> Unit,
 ) {
@@ -108,7 +114,7 @@ private fun TripOverviewScreen(
                 TripOverviewContent(
                     state, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
                     onRefreshWeather, onPrepareTrip, onCancelPreparation,
-                    reminder, offlineMap,
+                    mapStatus, reminder, offlineMap,
                 )
         }
     }
@@ -124,6 +130,7 @@ private fun TripOverviewContent(
     onRefreshWeather: () -> Unit,
     onPrepareTrip: () -> Unit,
     onCancelPreparation: () -> Unit,
+    mapStatus: OfflineMapStatus,
     reminder: @Composable (Trip) -> Unit,
     offlineMap: @Composable () -> Unit,
 ) {
@@ -149,6 +156,7 @@ private fun TripOverviewContent(
             Text(trip.destination, style = MaterialTheme.typography.titleLarge)
             OverviewDetail(if (trip.startDate == trip.endDate) start else stringResource(R.string.trip_overview_dates, start, end))
         }
+        TripOfflineReadinessSummary(state.offlineReadiness, mapStatus)
 
         if (!trip.startDate.isBefore(LocalDate.now())) reminder(trip)
 
@@ -250,6 +258,9 @@ private fun TripOverviewPreview() {
                 itinerary = listOf(ItineraryItem(UUID(0, 2), id, date, "Riverside walk", 0)),
                 packing = listOf(PackingListItem(UUID(0, 3), id, "Headlamp", isPacked = true)),
                 places = listOf(SavedPlace(UUID(0, 4), id, "Grasmere village", 54.46051, -3.02217)),
+                offlineReadiness = TripOfflineReadinessUiState(
+                    Readiness.Ready, Readiness.Ready, MapCoverage.Inside, savedPlacesOutsideMap = 0,
+                ),
             ),
             onBack = {},
             onEdit = {},
@@ -260,6 +271,7 @@ private fun TripOverviewPreview() {
             onRefreshWeather = {},
             onPrepareTrip = {},
             onCancelPreparation = {},
+            mapStatus = OfflineMapStatus.Ready,
         ) {
             TripOfflineMapReadiness(OfflineMapStatus.Ready, onDownload = {}, onPause = {}, onOpen = {})
         }

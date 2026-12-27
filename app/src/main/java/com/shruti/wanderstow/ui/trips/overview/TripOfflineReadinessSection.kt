@@ -26,6 +26,7 @@ import com.shruti.wanderstow.offline.TripPreparationStatus
 import com.shruti.wanderstow.offline.data.PreparedPlaces
 import com.shruti.wanderstow.ui.trips.Readiness
 import com.shruti.wanderstow.ui.trips.ReadinessLabel
+import com.shruti.wanderstow.ui.trips.TripOfflineReadinessUiState
 
 @Composable
 internal fun TripOfflineReadinessSection(

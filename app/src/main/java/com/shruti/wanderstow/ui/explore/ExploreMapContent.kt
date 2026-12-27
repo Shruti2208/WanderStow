@@ -25,7 +25,6 @@ import com.shruti.wanderstow.maps.GrasmereRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.ui.places.SavedPlaceMapDialog
 import java.util.UUID
-import org.maplibre.android.geometry.LatLng
 
 @Composable
 internal fun ExploreMapContent(
@@ -50,7 +49,7 @@ internal fun ExploreMapContent(
     val visiblePlaces = remember(mapPlaces.places, filter, useSavedRegion) {
         mapPlaces.places.filter { place ->
             filter.includes(place.amenityType) &&
-                (!useSavedRegion || GrasmereRegion.bounds.contains(LatLng(place.latitude, place.longitude)))
+                (!useSavedRegion || GrasmereRegion.contains(place.latitude, place.longitude))
         }
     }
     val selectedPlace = visiblePlaces.firstOrNull { it.id.toString() == placeId }

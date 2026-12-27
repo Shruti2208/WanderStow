@@ -25,6 +25,8 @@ internal class PlacesPackRepository @Inject constructor(
             PreparedPlaces(
                 destination = snapshot.pack.destination,
                 preparedAt = Instant.ofEpochMilli(snapshot.pack.preparedAtMillis),
+                destinationLatitude = snapshot.pack.destinationLatitude,
+                destinationLongitude = snapshot.pack.destinationLongitude,
                 amenities = snapshot.amenities.sortedBy { it.position }.map { amenity ->
                     NearbyAmenity(
                         amenity.type, amenity.name, amenity.latitude, amenity.longitude, amenity.distanceMeters,
@@ -40,7 +42,9 @@ internal class PlacesPackRepository @Inject constructor(
         currentCoroutineContext().ensureActive()
         val tripId = trip.id.toString()
         placesPacks.replace(
-            PlacesPackEntity(tripId, trip.destination, Instant.now().toEpochMilli()),
+            PlacesPackEntity(
+                tripId, trip.destination, Instant.now().toEpochMilli(), destination.latitude, destination.longitude,
+            ),
             amenities.mapIndexed { index, amenity ->
                 DownloadedAmenityEntity(
                     tripId, index, amenity.type, amenity.name, amenity.latitude, amenity.longitude, amenity.distanceMeters,
@@ -55,4 +59,6 @@ internal data class PreparedPlaces(
     val destination: String,
     val preparedAt: Instant,
     val amenities: List<NearbyAmenity>,
+    val destinationLatitude: Double? = null,
+    val destinationLongitude: Double? = null,
 )
