@@ -13,13 +13,18 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
 
+@Singleton
 internal class JournalPhotoStore @Inject constructor(@ApplicationContext context: Context) {
+    val saveLock = Mutex()
+
     private val resolver = context.contentResolver
     private val drafts = File(context.cacheDir, "journal-photo-drafts")
     private val saved = File(context.filesDir, "journal-photos")
@@ -58,6 +63,14 @@ internal class JournalPhotoStore @Inject constructor(@ApplicationContext context
     // Called under the journal repository's save lock on the I/O dispatcher.
     fun copyToSaved(draftId: UUID, savedId: UUID) {
         drafts.photoFile(draftId).copyTo(saved.photoFile(savedId))
+    }
+
+    fun savedPhotoFile(id: UUID): File = saved.photoFile(id)
+
+    fun isReadablePhoto(file: File): Boolean {
+        val preview = decodePreview(file) ?: return false
+        preview.recycle()
+        return true
     }
 
     fun deleteSaved(id: UUID) {

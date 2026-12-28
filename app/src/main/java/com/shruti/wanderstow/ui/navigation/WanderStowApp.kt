@@ -3,13 +3,16 @@ package com.shruti.wanderstow.ui.navigation
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -19,15 +22,24 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -61,6 +73,8 @@ import com.shruti.wanderstow.ui.settings.SettingsScreen
 import com.shruti.wanderstow.ui.theme.ForestPine
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
+import com.shruti.wanderstow.ui.trips.TripPanePlaceholder
+import com.shruti.wanderstow.ui.trips.TripsListPane
 import com.shruti.wanderstow.ui.trips.TripsRoute
 import com.shruti.wanderstow.ui.trips.form.TripFormRoute
 import com.shruti.wanderstow.ui.trips.overview.TripOverviewRoute
@@ -118,7 +132,24 @@ internal fun WanderStowApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val windowSize = LocalWindowInfo.current.containerSize
+    val wideTripsLayout by rememberUpdatedState(
+        with(LocalDensity.current) { windowSize.width.toDp() >= 720.dp && windowSize.height.toDp() >= 480.dp },
+    )
+    val overviewOpen = currentDestination?.route == TRIP_OVERVIEW_ROUTE
+    val showTripsPane = wideTripsLayout &&
+        (currentDestination?.route == TopLevelDestination.Trips.route || overviewOpen)
+    val tripsPaneState = rememberSaveableStateHolder()
+
+    fun createTrip() {
+        navController.navigate(CREATE_TRIP_ROUTE) { launchSingleTop = true }
+    }
+
     fun navigateTo(destination: TopLevelDestination) {
+        if (showTripsPane && overviewOpen && destination == TopLevelDestination.Trips) {
+            navController.popBackStack(destination.route, inclusive = false)
+            return
+        }
         navController.navigate(destination.route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
@@ -126,12 +157,16 @@ internal fun WanderStowApp(
         }
     }
 
-    fun openTripOverview(tripId: String) {
+    fun openTripOverview(tripId: String, replaceSelection: Boolean = false) {
         val current = navController.currentBackStackEntry
         if (current?.destination?.route == TRIP_OVERVIEW_ROUTE &&
             current.arguments?.getString(TRIP_ID_ARGUMENT) == tripId
         ) return
-        navController.navigate("$TRIP_OVERVIEW_PREFIX/$tripId")
+        navController.navigate("$TRIP_OVERVIEW_PREFIX/$tripId") {
+            if (replaceSelection && current?.destination?.route == TRIP_OVERVIEW_ROUTE) {
+                popUpTo(TRIP_OVERVIEW_ROUTE) { inclusive = true }
+            }
+        }
     }
 
     LaunchedEffect(openTripId, currentDestination) {
@@ -158,10 +193,23 @@ internal fun WanderStowApp(
         unselectedTextColor = Parchment,
     )
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentColor = MaterialTheme.colorScheme.onBackground,
+    TripsScaffold(
+        listPane = if (showTripsPane) {
+            {
+                val tripsEntry = remember(navController, backStackEntry) {
+                    navController.getBackStackEntry(TopLevelDestination.Trips.route)
+                }
+                tripsPaneState.SaveableStateProvider(TopLevelDestination.Trips.route) {
+                    TripsListPane(
+                        viewModel = hiltViewModel(tripsEntry),
+                        selectedTripId = backStackEntry?.arguments?.getString(TRIP_ID_ARGUMENT),
+                        onCreateTrip = ::createTrip,
+                        onSelectTrip = { openTripOverview(it.toString(), replaceSelection = true) },
+                        modifier = Modifier.width(320.dp).fillMaxHeight(),
+                    )
+                }
+            }
+        } else null,
         topBar = {
             Spacer(
                 Modifier
@@ -172,13 +220,12 @@ internal fun WanderStowApp(
         },
         bottomBar = {
             val route = currentDestination?.route
-            if (route == null || TopLevelDestination.entries.any { it.route == route }) {
+            if (showTripsPane || route == null || TopLevelDestination.entries.any { it.route == route }) {
                 NavigationBar(containerColor = ForestPine, contentColor = Parchment) {
                     TopLevelDestination.entries.forEach { destination ->
                         NavigationBarItem(
-                            selected = currentDestination?.hierarchy?.any {
-                                it.route == destination.route
-                            } == true,
+                            selected = (showTripsPane && destination == TopLevelDestination.Trips) ||
+                                currentDestination?.hierarchy?.any { it.route == destination.route } == true,
                             onClick = { navigateTo(destination) },
                             icon = {
                                 Icon(
@@ -200,28 +247,26 @@ internal fun WanderStowApp(
                 }
             }
         },
-    ) { innerPadding ->
+    ) { contentModifier ->
         NavHost(
             navController = navController,
             startDestination = TopLevelDestination.Trips.route,
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .fillMaxSize(),
+            modifier = contentModifier,
         ) {
             TopLevelDestination.entries.forEach { destination ->
                 composable(destination.route) {
                     when (destination) {
-                        TopLevelDestination.Trips ->
+                        TopLevelDestination.Trips -> if (wideTripsLayout) {
+                            TripPanePlaceholder()
+                        } else {
                             TripsRoute(
-                                onCreateTrip = {
-                                    navController.navigate(CREATE_TRIP_ROUTE) { launchSingleTop = true }
-                                },
+                                onCreateTrip = ::createTrip,
                                 onEditTrip = { tripId ->
                                     navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true }
                                 },
                                 onOpenOverview = { tripId -> openTripOverview(tripId.toString()) },
                             )
+                        }
                         TopLevelDestination.Explore -> ExploreRoute()
                         TopLevelDestination.Field -> FieldRoute(
                             onOpenJourney = { journeyId ->
@@ -267,6 +312,7 @@ internal fun WanderStowApp(
             ) { entry ->
                 val tripId = requireNotNull(entry.arguments?.getString(TRIP_ID_ARGUMENT))
                 TripOverviewRoute(
+                    isDetailPane = wideTripsLayout,
                     onBack = { navController.popBackStack() },
                     onEdit = { navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true } },
                     onOpenItinerary = { day ->
@@ -425,6 +471,34 @@ internal fun WanderStowApp(
             ) {
                 ItineraryItemFormRoute(onClose = { navController.popBackStack() })
             }
+        }
+    }
+}
+
+@Composable
+private fun TripsScaffold(
+    listPane: (@Composable () -> Unit)?,
+    topBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    content: @Composable (Modifier) -> Unit,
+) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = topBar,
+        bottomBar = bottomBar,
+    ) { innerPadding ->
+        Row(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).fillMaxSize()) {
+            if (listPane != null) {
+                listPane()
+                VerticalDivider()
+            }
+            val detailModifier = Modifier.weight(1f).fillMaxHeight()
+            content(
+                if (listPane == null) detailModifier
+                else detailModifier.semantics { isTraversalGroup = true },
+            )
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.shruti.wanderstow.ui.trips.overview
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToKeyAction
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -99,8 +101,9 @@ class TripOverviewNavigationTest {
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(initialProgress).fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithText(trip.name).assertIsDisplayed()
-                compose.onNodeWithText(trip.destination).assertIsDisplayed()
+                val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+                compose.onNode(hasText(trip.name) and heading).assertIsDisplayed()
+                compose.onNode(hasText(trip.destination) and !hasClickAction()).assertIsDisplayed()
                 compose.onNodeWithText(coverageNotice).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText(itinerary.title).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText(place.name).performScrollTo().assertIsDisplayed()

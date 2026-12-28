@@ -24,6 +24,8 @@ On the Android 16 emulator, a photo selected through the Android photo picker an
 
 Under **Settings → Appearance**, choose **System**, **Light**, or **Dark**. WanderStow remembers your choice between launches.
 
+Under **Settings → Local backup**, choose **Create backup** and save the ZIP to Downloads or another local folder. On a new installation, choose **Restore from backup**, select the ZIP, and confirm. Restore replaces the trips, journeys, and journal on that installation and works in airplane mode when the file is stored locally. The ZIP includes journal photos and cached forecasts and places. Offline maps, cover images, appearance settings, and reminders are outside the archive.
+
 ## Run locally
 
 1. Clone the repository and open its root folder in Android Studio Rabbit 3 or a compatible newer version.

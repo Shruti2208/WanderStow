@@ -62,6 +62,7 @@ internal fun TripOverviewRoute(
     onOpenPlaces: () -> Unit,
     onOpenJournal: () -> Unit,
     onOpenOfflineMap: () -> Unit,
+    isDetailPane: Boolean,
     viewModel: TripOverviewViewModel = hiltViewModel(),
     mapViewModel: OfflineMapViewModel = hiltViewModel(),
 ) {
@@ -79,6 +80,7 @@ internal fun TripOverviewRoute(
         viewModel::prepareTrip, viewModel::cancelPreparation,
         mapStatus, onOpenOfflineMap, cover = cover,
         reminder = { trip -> TripReminderSection(trip) },
+        isDetailPane = isDetailPane,
     )
 }
 
@@ -97,6 +99,7 @@ internal fun TripOverviewScreen(
     onOpenOfflineMap: () -> Unit,
     cover: TripCover? = null,
     reminder: @Composable (Trip) -> Unit = {},
+    isDetailPane: Boolean = false,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (state !is TripOverviewUiState.Content) {
@@ -113,7 +116,7 @@ internal fun TripOverviewScreen(
                 TripOverviewContent(
                     state, cover, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
                     onPrepareTrip, onCancelPreparation,
-                    mapStatus, onOpenOfflineMap, reminder,
+                    mapStatus, onOpenOfflineMap, reminder, isDetailPane,
                 )
         }
     }
@@ -134,13 +137,14 @@ private fun TripOverviewContent(
     mapStatus: OfflineMapStatus,
     onOpenOfflineMap: () -> Unit,
     reminder: @Composable (Trip) -> Unit,
+    isDetailPane: Boolean,
 ) {
     val trip = state.trip
 
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
     ) {
-        TripDestinationHeader(trip, cover, onBack, onEdit)
+        TripDestinationHeader(trip, cover, onBack, onEdit, isDetailPane)
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -112,7 +112,7 @@ internal fun TripsScreen(
 }
 
 @Composable
-private fun TripStatus(@StringRes message: Int) {
+internal fun TripStatus(@StringRes message: Int) {
     Text(
         text = stringResource(message),
         modifier = Modifier.padding(24.dp),
@@ -121,7 +121,7 @@ private fun TripStatus(@StringRes message: Int) {
 }
 
 @Composable
-private fun TripListSelector(showArchived: Boolean, onSelectArchive: (Boolean) -> Unit) {
+internal fun TripListSelector(showArchived: Boolean, onSelectArchive: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     SecondaryTabRow(
         selectedTabIndex = if (showArchived) 1 else 0,
@@ -156,11 +156,7 @@ private fun TripLists(
     val activeScroll = rememberLazyListState()
     val archivedScroll = rememberLazyListState()
     val nextTrip = state.nextTrip.takeUnless { showArchived }
-    val trips = when {
-        showArchived -> state.archivedTrips
-        nextTrip != null -> listOf(nextTrip) + state.activeTrips.filterNot { it.id == nextTrip.id }
-        else -> state.activeTrips
-    }
+    val trips = state.orderedTrips(showArchived)
     if (trips.isEmpty()) {
         when {
             showArchived -> TripStatus(R.string.trips_archived_empty)

@@ -27,7 +27,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.trips.Trip
@@ -41,7 +43,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-internal fun TripDestinationHeader(trip: Trip, cover: TripCover?, onBack: () -> Unit, onEdit: () -> Unit) {
+internal fun TripDestinationHeader(
+    trip: Trip,
+    cover: TripCover?,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    isDetailPane: Boolean = false,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     val start = formatter.format(trip.startDate)
@@ -49,6 +57,15 @@ internal fun TripDestinationHeader(trip: Trip, cover: TripCover?, onBack: () -> 
         stringResource(R.string.trip_overview_dates, start, formatter.format(trip.endDate))
     }
     var showCredit by rememberSaveable(trip.destination) { mutableStateOf(false) }
+    val tripIdentityOrder = if (isDetailPane) {
+        // Identify the selected trip as soon as focus crosses from the list.
+        Modifier.semantics {
+            isTraversalGroup = true
+            traversalIndex = -1f
+        }
+    } else {
+        Modifier
+    }
     Box(Modifier.fillMaxWidth().background(PageHeaderBackground)) {
         if (cover != null) {
             TripCoverPhoto(cover, trip.destination, Modifier.matchParentSize())
@@ -84,7 +101,7 @@ internal fun TripDestinationHeader(trip: Trip, cover: TripCover?, onBack: () -> 
                 )
             }
             Column(
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
+                Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp).then(tripIdentityOrder),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(

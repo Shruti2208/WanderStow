@@ -180,7 +180,7 @@ internal fun ArchivedTripCard(trip: Trip) {
 }
 
 @Composable
-private fun TripDates(
+internal fun TripDates(
     trip: Trip,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodySmall,

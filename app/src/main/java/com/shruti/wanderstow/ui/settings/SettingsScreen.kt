@@ -89,6 +89,7 @@ internal fun SettingsScreen(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+            LocalBackupSection()
         }
     }
 }

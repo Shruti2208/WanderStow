@@ -13,7 +13,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -22,12 +21,11 @@ internal class JournalRepository @Inject constructor(
     private val notes: JournalNoteDao,
     private val photoStore: JournalPhotoStore,
 ) {
-    private val saveLock = Mutex()
     private var checkedForOrphans = false
 
     fun observeNotes(tripId: UUID): Flow<List<JournalNote>> =
         notes.observeForTrip(tripId.toString())
-            .onStart { withContext(Dispatchers.IO) { saveLock.withLock { cleanOrphans() } } }
+            .onStart { withContext(Dispatchers.IO) { photoStore.saveLock.withLock { cleanOrphans() } } }
             .map { rows ->
                 rows.map { (note, photos) ->
                     JournalNote(
@@ -50,7 +48,7 @@ internal class JournalRepository @Inject constructor(
         val trimmed = body.trim()
         require(trimmed.isNotEmpty() || draftPhotoIds.isNotEmpty())
         val tag = locationTag?.trim()?.ifEmpty { null }
-        saveLock.withLock {
+        photoStore.saveLock.withLock {
             cleanOrphans()
             val savedPhotoIds = draftPhotoIds.map { UUID.randomUUID() }
             var committed = false

@@ -29,6 +29,22 @@
     <string name="settings_appearance_light">Light</string>
     <string name="settings_appearance_dark">Dark</string>
     <string name="settings_appearance_save_failed">Couldn’t save your appearance preference. Try again.</string>
+    <string name="settings_backup_title">Local backup</string>
+    <string name="settings_backup_description">Save a backup file to your device or USB storage. It includes trips, itineraries, packing lists, saved places, cached forecasts and places, journeys, and journal notes and photos. Keep the file somewhere private.</string>
+    <string name="settings_backup_exclusions">Offline maps, cover images, appearance settings, and reminders are outside this backup.</string>
+    <string name="settings_backup_create">Create backup</string>
+    <string name="settings_backup_restore">Restore from backup</string>
+    <string name="settings_backup_confirm_title">Restore this backup?</string>
+    <string name="settings_backup_confirm_body">Restoring replaces the trips, journeys, and journal on this device with the contents of the backup.</string>
+    <string name="settings_backup_confirm">Restore</string>
+    <string name="settings_backup_exporting">Creating backup…</string>
+    <string name="settings_backup_restoring">Checking and restoring backup…</string>
+    <string name="settings_backup_exported">Backup saved.</string>
+    <string name="settings_backup_restored">Backup restored.</string>
+    <string name="settings_backup_export_failed">Couldn’t save the backup. Check the destination and available storage, then try again.</string>
+    <string name="settings_backup_restore_failed">Couldn’t restore the backup. Check that the file is a complete WanderStow backup and that there’s enough space.</string>
+    <string name="settings_backup_version">This backup format is unsupported by this version of WanderStow.</string>
+    <string name="settings_backup_recording">Finish the current journey recording before restoring a backup.</string>
 
     <string name="trip_sample_label">Sample trip</string>
     <string name="trip_lake_district">Lake District</string>
@@ -191,6 +207,7 @@
     <string name="trip_day_three_detail">Walk by the lake before packing up.</string>
     <string name="trips_loading">Loading trips…</string>
     <string name="trips_unavailable">Could not load trips.</string>
+    <string name="trips_select_trip">Select a trip to see its plans.</string>
     <string name="trips_active">Active trips</string>
     <string name="trips_archived">Archived trips</string>
     <string name="trips_cover_photo">Destination photo for %1$s</string>

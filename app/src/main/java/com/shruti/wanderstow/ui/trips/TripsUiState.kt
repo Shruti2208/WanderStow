@@ -9,7 +9,13 @@ internal sealed interface TripsUiState {
         val activeTrips: List<Trip>,
         val archivedTrips: List<Trip>,
         val nextTrip: Trip? = null,
-    ) : TripsUiState
+    ) : TripsUiState {
+        fun orderedTrips(showArchived: Boolean): List<Trip> = when {
+            showArchived -> archivedTrips
+            nextTrip != null -> listOf(nextTrip) + activeTrips.filterNot { it.id == nextTrip.id }
+            else -> activeTrips
+        }
+    }
 
     data object Unavailable : TripsUiState
 }
