@@ -3,7 +3,10 @@ package com.shruti.wanderstow.ui.field
 import androidx.annotation.StringRes
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.journey.data.SavedJourneySummary
+import com.shruti.wanderstow.ui.field.route.distanceMeters
+import com.shruti.wanderstow.ui.field.saved.SavedJourneyListItem
 
+// Keep this package name stable for selections saved by Android.
 internal enum class SavedJourneySort(@get:StringRes val label: Int) {
     Newest(R.string.field_journeys_sort_newest),
     Oldest(R.string.field_journeys_sort_oldest),

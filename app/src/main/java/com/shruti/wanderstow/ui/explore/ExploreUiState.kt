@@ -2,6 +2,7 @@ package com.shruti.wanderstow.ui.explore
 
 import com.shruti.wanderstow.places.search.PlaceSearchResult
 import com.shruti.wanderstow.trips.Trip
+import com.shruti.wanderstow.ui.explore.nearby.NearbyAmenitiesUiState
 
 internal data class ExploreUiState(
     val query: String = "",

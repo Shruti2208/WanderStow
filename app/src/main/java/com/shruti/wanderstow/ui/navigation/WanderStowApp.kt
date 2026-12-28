@@ -40,10 +40,10 @@ import com.shruti.wanderstow.R
 import com.shruti.wanderstow.settings.AppearanceMode
 import com.shruti.wanderstow.ui.components.PageHeaderBackground
 import com.shruti.wanderstow.ui.explore.ExploreRoute
-import com.shruti.wanderstow.ui.explore.OfflineTripMapRoute
+import com.shruti.wanderstow.ui.explore.offline.OfflineTripMapRoute
 import com.shruti.wanderstow.ui.field.FieldRoute
-import com.shruti.wanderstow.ui.field.JOURNEY_ID_ARGUMENT
-import com.shruti.wanderstow.ui.field.SavedJourneyRoute
+import com.shruti.wanderstow.ui.field.saved.detail.JOURNEY_ID_ARGUMENT
+import com.shruti.wanderstow.ui.field.saved.detail.SavedJourneyRoute
 import com.shruti.wanderstow.ui.itinerary.ITINERARY_DAY_ARGUMENT
 import com.shruti.wanderstow.ui.itinerary.ITINERARY_ITEM_ID_ARGUMENT
 import com.shruti.wanderstow.ui.itinerary.ItineraryRoute

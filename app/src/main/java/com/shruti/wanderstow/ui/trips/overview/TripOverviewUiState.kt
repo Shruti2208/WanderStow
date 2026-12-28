@@ -7,9 +7,10 @@ import com.shruti.wanderstow.offline.data.PreparedPlaces
 import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
-import com.shruti.wanderstow.ui.trips.TripOfflineReadinessUiState
-import com.shruti.wanderstow.ui.trips.MapCoverage
-import com.shruti.wanderstow.ui.trips.Readiness
+import com.shruti.wanderstow.ui.trips.overview.weather.TripWeatherUiState
+import com.shruti.wanderstow.ui.trips.readiness.MapCoverage
+import com.shruti.wanderstow.ui.trips.readiness.Readiness
+import com.shruti.wanderstow.ui.trips.readiness.TripOfflineReadinessUiState
 
 internal sealed interface TripOverviewUiState {
     data object Loading : TripOverviewUiState

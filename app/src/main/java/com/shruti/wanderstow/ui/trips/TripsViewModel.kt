@@ -12,6 +12,8 @@ import com.shruti.wanderstow.trips.cover.TripCoverRepository
 import com.shruti.wanderstow.trips.data.TripLists
 import com.shruti.wanderstow.trips.data.TripRepository
 import com.shruti.wanderstow.trips.nextUpcomingTrip
+import com.shruti.wanderstow.ui.trips.readiness.TripOfflineReadinessUiState
+import com.shruti.wanderstow.ui.trips.readiness.tripOfflineReadiness
 import com.shruti.wanderstow.weather.data.WeatherRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant

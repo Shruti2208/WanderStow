@@ -11,8 +11,9 @@ import com.shruti.wanderstow.places.data.SavedPlaceRepository
 import com.shruti.wanderstow.trips.cover.TripCoverRepository
 import com.shruti.wanderstow.trips.data.TripRepository
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
-import com.shruti.wanderstow.ui.trips.forTrip
-import com.shruti.wanderstow.ui.trips.tripOfflineReadiness
+import com.shruti.wanderstow.ui.trips.overview.weather.TripWeatherUiState
+import com.shruti.wanderstow.ui.trips.readiness.forTrip
+import com.shruti.wanderstow.ui.trips.readiness.tripOfflineReadiness
 import com.shruti.wanderstow.weather.TripWeatherStatus
 import com.shruti.wanderstow.weather.data.WeatherRepository
 import dagger.hilt.android.lifecycle.HiltViewModel

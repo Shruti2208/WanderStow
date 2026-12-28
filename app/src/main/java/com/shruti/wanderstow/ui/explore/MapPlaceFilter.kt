@@ -3,6 +3,7 @@ package com.shruti.wanderstow.ui.explore
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.places.amenity.AmenityType
 
+// Keep this package name stable for selections saved by Android.
 internal enum class MapPlaceFilter(val label: Int, val icon: Int? = null) {
     All(R.string.amenity_filter_all),
     Campsites(R.string.amenity_filter_campsites, R.drawable.ic_map_campsite),

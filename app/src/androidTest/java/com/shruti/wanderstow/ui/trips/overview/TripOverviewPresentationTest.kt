@@ -2,12 +2,11 @@ package com.shruti.wanderstow.ui.trips.overview
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -21,9 +20,10 @@ import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.trips.cover.TripCoverCredit
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
-import com.shruti.wanderstow.ui.trips.MapCoverage
-import com.shruti.wanderstow.ui.trips.Readiness
-import com.shruti.wanderstow.ui.trips.TripOfflineReadinessUiState
+import com.shruti.wanderstow.ui.trips.overview.offline.TripOfflineReadinessSection
+import com.shruti.wanderstow.ui.trips.readiness.MapCoverage
+import com.shruti.wanderstow.ui.trips.readiness.Readiness
+import com.shruti.wanderstow.ui.trips.readiness.TripOfflineReadinessUiState
 import java.time.LocalDate
 import java.util.UUID
 import org.junit.Assert.assertEquals

@@ -1,6 +1,8 @@
 package com.shruti.wanderstow.ui.trips.overview
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -9,6 +11,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -85,9 +90,11 @@ class TripOverviewNavigationTest {
 
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(5_000) {
-                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
+                    compose.onAllNodes(hasScrollToKeyAction()).fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithText(trip.name).performScrollTo().performClick()
+                compose.onNode(hasScrollToKeyAction()).performScrollToKey(trip.id.toString())
+                compose.onNode(hasClickAction() and hasText(trip.name))
+                    .performSemanticsAction(SemanticsActions.OnClick)
                 val initialProgress = context.getString(R.string.trip_overview_packed_count, 0, 1)
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(initialProgress).fetchSemanticsNodes().size == 1
@@ -127,9 +134,11 @@ class TripOverviewNavigationTest {
 
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(5_000) {
-                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
+                    compose.onAllNodes(hasScrollToKeyAction()).fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithText(trip.name).performScrollTo().performClick()
+                compose.onNode(hasScrollToKeyAction()).performScrollToKey(trip.id.toString())
+                compose.onNode(hasClickAction() and hasText(trip.name))
+                    .performSemanticsAction(SemanticsActions.OnClick)
                 val temperature = context.getString(R.string.trip_weather_temperatures, 18.5, 10.0)
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(temperature).fetchSemanticsNodes().size == 1

@@ -39,7 +39,12 @@ import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.components.PrimaryActionButton
-import com.shruti.wanderstow.ui.explore.OfflineMapViewModel
+import com.shruti.wanderstow.ui.explore.offline.OfflineMapViewModel
+import com.shruti.wanderstow.ui.trips.list.ActiveTripCard
+import com.shruti.wanderstow.ui.trips.list.ArchivedTripCard
+import com.shruti.wanderstow.ui.trips.list.NextTripTimeline
+import com.shruti.wanderstow.ui.trips.list.SampleTripSummary
+import com.shruti.wanderstow.ui.trips.readiness.TripOfflineReadinessUiState
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 

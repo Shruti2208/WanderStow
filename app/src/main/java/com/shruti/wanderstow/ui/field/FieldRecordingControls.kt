@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.journey.GpsStatus
 import com.shruti.wanderstow.ui.components.PrimaryActionButton
+import com.shruti.wanderstow.ui.field.route.distanceMeters
 import com.shruti.wanderstow.ui.theme.CampfireInk
 import com.shruti.wanderstow.ui.theme.ForestPine
 import com.shruti.wanderstow.ui.theme.Parchment

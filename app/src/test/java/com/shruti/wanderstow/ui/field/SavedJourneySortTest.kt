@@ -2,6 +2,7 @@ package com.shruti.wanderstow.ui.field
 
 import com.shruti.wanderstow.journey.data.SavedJourneySummary
 import com.shruti.wanderstow.journey.data.normalizedJourneyName
+import com.shruti.wanderstow.ui.field.saved.SavedJourneyListItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

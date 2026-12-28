@@ -17,6 +17,9 @@ import com.shruti.wanderstow.R
 import com.shruti.wanderstow.journey.ActiveJourney
 import com.shruti.wanderstow.journey.GpsFixStats
 import com.shruti.wanderstow.journey.GpsStatus
+import com.shruti.wanderstow.ui.field.route.RouteCoordinate
+import com.shruti.wanderstow.ui.field.saved.JourneyImportStatus
+import com.shruti.wanderstow.ui.field.saved.SavedJourneysUiState
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

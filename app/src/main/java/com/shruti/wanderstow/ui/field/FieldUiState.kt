@@ -1,6 +1,8 @@
 package com.shruti.wanderstow.ui.field
 
 import com.shruti.wanderstow.journey.ActiveJourney
+import com.shruti.wanderstow.ui.field.route.RouteCoordinate
+import com.shruti.wanderstow.ui.field.route.distanceMeters
 
 internal data class FieldUiState(
     val status: FieldStatus = FieldStatus.Loading,

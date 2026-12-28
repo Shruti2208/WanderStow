@@ -15,10 +15,12 @@ import com.shruti.wanderstow.places.amenity.AmenityDiscovery
 import com.shruti.wanderstow.places.data.SavedPlaceRepositoryImpl
 import com.shruti.wanderstow.places.search.PlaceSearch
 import com.shruti.wanderstow.places.search.PlaceSearchResult
-import com.shruti.wanderstow.trips.cover.TripCoverRepository
 import com.shruti.wanderstow.trips.Trip
+import com.shruti.wanderstow.trips.cover.TripCoverRepository
 import com.shruti.wanderstow.trips.data.TripRepositoryImpl
 import com.shruti.wanderstow.trips.data.local.toEntity
+import com.shruti.wanderstow.ui.trips.readiness.MapCoverage
+import com.shruti.wanderstow.ui.trips.readiness.Readiness
 import com.shruti.wanderstow.weather.data.OpenMeteoForecast
 import com.shruti.wanderstow.weather.data.WeatherRepositoryImpl
 import java.time.Instant

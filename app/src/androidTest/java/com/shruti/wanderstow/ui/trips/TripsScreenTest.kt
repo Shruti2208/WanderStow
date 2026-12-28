@@ -2,6 +2,8 @@ package com.shruti.wanderstow.ui.trips
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -12,8 +14,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.R
@@ -23,6 +23,9 @@ import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.trips.cover.TripCoverCredit
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
+import com.shruti.wanderstow.ui.trips.readiness.MapCoverage
+import com.shruti.wanderstow.ui.trips.readiness.Readiness
+import com.shruti.wanderstow.ui.trips.readiness.TripOfflineReadinessUiState
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID

@@ -39,13 +39,17 @@ import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.ui.components.PageHeader
-import com.shruti.wanderstow.ui.explore.OfflineMapViewModel
-import com.shruti.wanderstow.ui.trips.MapCoverage
-import com.shruti.wanderstow.ui.trips.Readiness
-import com.shruti.wanderstow.ui.trips.TripOfflineReadinessUiState
-import com.shruti.wanderstow.ui.trips.reminder.TripReminderSection
+import com.shruti.wanderstow.ui.explore.offline.OfflineMapViewModel
 import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
+import com.shruti.wanderstow.ui.trips.overview.offline.TripDownloadAction
+import com.shruti.wanderstow.ui.trips.overview.offline.TripMapPreview
+import com.shruti.wanderstow.ui.trips.overview.offline.TripOfflineReadinessSection
+import com.shruti.wanderstow.ui.trips.overview.weather.TripWeatherSection
+import com.shruti.wanderstow.ui.trips.readiness.MapCoverage
+import com.shruti.wanderstow.ui.trips.readiness.Readiness
+import com.shruti.wanderstow.ui.trips.readiness.TripOfflineReadinessUiState
+import com.shruti.wanderstow.ui.trips.reminder.TripReminderSection
 import java.time.LocalDate
 import java.util.UUID
 

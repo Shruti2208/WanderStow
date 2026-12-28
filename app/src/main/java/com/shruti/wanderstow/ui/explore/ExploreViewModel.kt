@@ -12,6 +12,9 @@ import com.shruti.wanderstow.places.search.PlaceSearch
 import com.shruti.wanderstow.places.search.PlaceSearchResult
 import com.shruti.wanderstow.places.search.PlaceSearchUnavailableException
 import com.shruti.wanderstow.trips.data.TripRepository
+import com.shruti.wanderstow.ui.explore.map.ExploreMapPlacesUiState
+import com.shruti.wanderstow.ui.explore.nearby.NearbyAmenitiesStatus
+import com.shruti.wanderstow.ui.explore.nearby.NearbyAmenitiesUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject

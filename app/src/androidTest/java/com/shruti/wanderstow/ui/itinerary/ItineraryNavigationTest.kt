@@ -4,13 +4,19 @@ import android.text.format.DateFormat
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
@@ -76,9 +82,16 @@ class ItineraryNavigationTest {
             }
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(5_000) {
-                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
+                    compose.onAllNodes(hasScrollToKeyAction()).fetchSemanticsNodes().size == 1
                 }
-                compose.onNodeWithText(trip.name).performScrollTo().performClick()
+                compose.onNode(hasScrollToKeyAction()).performScrollToKey(trip.id.toString())
+                compose.onNode(hasClickAction() and hasText(trip.name))
+                    .performSemanticsAction(SemanticsActions.OnClick)
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithContentDescription(context.getString(R.string.trip_back_to_trips))
+                        .fetchSemanticsNodes().size == 1 &&
+                        compose.onAllNodesWithText(itinerarySection).fetchSemanticsNodes().size == 1
+                }
                 compose.onNodeWithText(itinerarySection).performScrollTo().performClick()
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(third.title).fetchSemanticsNodes().size == 1
@@ -215,6 +228,10 @@ class ItineraryNavigationTest {
                 compose.onNodeWithText(itinerarySection).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithContentDescription(context.getString(R.string.trip_back_to_trips))
                     .performScrollTo().performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodes(hasScrollToKeyAction()).fetchSemanticsNodes().size == 1
+                }
+                compose.onNode(hasScrollToKeyAction()).performScrollToKey(trip.id.toString())
                 compose.onNodeWithContentDescription(context.getString(R.string.trips_actions_for_trip, trip.name))
                     .performScrollTo().performClick()
                 compose.onNodeWithText(context.getString(R.string.edit_trip_title)).performClick()
