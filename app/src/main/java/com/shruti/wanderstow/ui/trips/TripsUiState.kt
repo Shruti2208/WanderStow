@@ -8,6 +8,7 @@ internal sealed interface TripsUiState {
     data class Content(
         val activeTrips: List<Trip>,
         val archivedTrips: List<Trip>,
+        val nextTrip: Trip? = null,
     ) : TripsUiState
 
     data object Unavailable : TripsUiState

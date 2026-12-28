@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,10 +57,11 @@ internal fun ItineraryRoute(
     onAddItem: () -> Unit,
     onEditItem: (UUID) -> Unit,
     @StringRes backLabel: Int = R.string.trip_back_to_trips,
+    initialDay: Long? = null,
     viewModel: ItineraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ItineraryScreen(state, onBack, onAddItem, onEditItem, viewModel::moveItemBefore, backLabel)
+    ItineraryScreen(state, onBack, onAddItem, onEditItem, viewModel::moveItemBefore, backLabel, initialDay)
 }
 
 @Composable
@@ -70,6 +72,7 @@ private fun ItineraryScreen(
     onEditItem: (UUID) -> Unit,
     onMoveItemBefore: (LocalDate, UUID, UUID) -> Unit,
     @StringRes backLabel: Int = R.string.trip_back_to_trips,
+    initialDay: Long? = null,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         PageHeader(R.string.trip_itinerary, onBack, backLabel) {
@@ -89,6 +92,7 @@ private fun ItineraryScreen(
                 } else {
                     ItineraryDays(
                         state.items,
+                        initialDay = initialDay,
                         reorderEnabled = state.reorderStatus != ItineraryReorderStatus.Saving,
                         onEditItem = onEditItem,
                         onMoveItemBefore = onMoveItemBefore,
@@ -114,18 +118,26 @@ private fun ItineraryNotice(@StringRes message: Int) {
 @Composable
 private fun ItineraryDays(
     itinerary: List<ItineraryItem>,
+    initialDay: Long?,
     reorderEnabled: Boolean,
     onEditItem: (UUID) -> Unit,
     onMoveItemBefore: (LocalDate, UUID, UUID) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val days = remember(itinerary) { itinerary.groupBy(ItineraryItem::date) }
+    val initialIndex = remember(days, initialDay) {
+        if (initialDay != null && days.keys.any { it.toEpochDay() == initialDay }) {
+            days.entries.takeWhile { it.key.toEpochDay() != initialDay }.sumOf { 1 + it.value.size }
+        } else 0
+    }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
     ) {

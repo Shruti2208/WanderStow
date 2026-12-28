@@ -1,6 +1,4 @@
-package com.shruti.wanderstow.trips.widget
-
-import com.shruti.wanderstow.trips.Trip
+package com.shruti.wanderstow.trips
 import java.time.LocalDate
 
 internal fun nextUpcomingTrip(trips: List<Trip>, today: LocalDate): Trip? =

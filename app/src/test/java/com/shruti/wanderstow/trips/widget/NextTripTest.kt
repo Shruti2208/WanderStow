@@ -1,6 +1,7 @@
 package com.shruti.wanderstow.trips.widget
 
 import com.shruti.wanderstow.trips.Trip
+import com.shruti.wanderstow.trips.nextUpcomingTrip
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID

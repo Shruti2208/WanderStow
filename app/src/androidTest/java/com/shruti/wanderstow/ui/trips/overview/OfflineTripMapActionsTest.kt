@@ -1,6 +1,7 @@
 package com.shruti.wanderstow.ui.trips.overview
 
 import android.net.Uri
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.maps.GrasmereRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.offline.TripPreparationState
 import com.shruti.wanderstow.offline.TripPreparationStatus
@@ -59,6 +61,12 @@ class OfflineTripMapActionsTest {
             }
         }
 
+        val mapLimit = context.getString(
+            R.string.trip_pack_map_limit,
+            Formatter.formatShortFileSize(context, GrasmereRegion.MAX_BYTES),
+        )
+        compose.onNodeWithText(mapLimit).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.trip_open_offline_map)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.trip_pack_prepare)).performClick()
         compose.onNodeWithText(context.getString(R.string.explore_offline_downloading)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(android.R.string.cancel)).performClick()
@@ -69,6 +77,7 @@ class OfflineTripMapActionsTest {
             map.value = OfflineMapStatus.Ready
             preparation.value = TripPreparationState(TripPreparationStatus.Complete, true, true)
         }
+        compose.onNodeWithText(mapLimit).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.trip_open_offline_map)).performClick()
         compose.runOnIdle { assertTrue(opened) }
     }

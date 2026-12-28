@@ -156,7 +156,13 @@ internal class JourneyRecordingService : Service() {
                         elapsed = active.elapsed(),
                     )
                     if (locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                        updateGps(GpsStatus.Receiving)
+                        updateGps(
+                            GpsStatus.Receiving,
+                            GpsFixStats(
+                                accuracyMeters = location.accuracy.takeIf { location.hasAccuracy() && it.isFinite() && it >= 0f },
+                                altitudeMeters = location.altitude.takeIf { location.hasAltitude() && it.isFinite() },
+                            ),
+                        )
                     }
                 }
             }
@@ -173,9 +179,9 @@ internal class JourneyRecordingService : Service() {
         locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 3_000L, 0f, updates, Looper.getMainLooper())
     }
 
-    private fun updateGps(gps: GpsStatus) {
+    private fun updateGps(gps: GpsStatus, fixStats: GpsFixStats? = null) {
         val current = recorder.runtime.value
-        recorder.update(current.copy(active = current.active?.copy(gps = gps)))
+        recorder.update(current.copy(active = current.active?.copy(gps = gps, fixStats = fixStats)))
     }
 
     private fun unsubscribe() {

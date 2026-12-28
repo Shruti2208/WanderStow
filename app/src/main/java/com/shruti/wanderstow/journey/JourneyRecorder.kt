@@ -17,12 +17,15 @@ internal enum class RecordingAction { Begin, Pause, Resume, Stop }
 
 internal enum class GpsStatus { Waiting, Receiving, Disabled }
 
+internal data class GpsFixStats(val accuracyMeters: Float?, val altitudeMeters: Double?)
+
 internal data class ActiveJourney(
     val id: Long,
     val segment: Int,
     val elapsedBeforeSegment: Long,
     val segmentStart: Long?,
     val gps: GpsStatus = GpsStatus.Waiting,
+    val fixStats: GpsFixStats? = null,
 ) {
     fun elapsed(now: Long = SystemClock.elapsedRealtime()): Long =
         elapsedBeforeSegment + (segmentStart?.let { (now - it).coerceAtLeast(0) } ?: 0)

@@ -12,6 +12,7 @@ import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.TripRepository
 import com.shruti.wanderstow.ui.trips.tripOverviewIntent
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.shruti.wanderstow.trips.nextUpcomingTrip
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle

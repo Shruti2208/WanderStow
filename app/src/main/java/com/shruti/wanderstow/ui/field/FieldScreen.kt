@@ -4,35 +4,38 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
-import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -45,12 +48,11 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.journey.GpsStatus
 import com.shruti.wanderstow.journey.hasPreciseLocation
 import com.shruti.wanderstow.ui.components.PageHeader
-import com.shruti.wanderstow.ui.components.PrimaryActionButton
+import com.shruti.wanderstow.ui.theme.ForestPine
+import com.shruti.wanderstow.ui.theme.Parchment
 import java.time.Instant
-import kotlinx.coroutines.delay
 
 @Composable
 internal fun FieldRoute(
@@ -129,7 +131,7 @@ internal fun FieldRoute(
 }
 
 @Composable
-private fun FieldScreen(
+internal fun FieldScreen(
     state: FieldUiState,
     savedJourneys: SavedJourneysUiState,
     importStatus: JourneyImportStatus,
@@ -156,150 +158,92 @@ private fun FieldScreen(
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "recording-controls") {
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                modifier = Modifier.fillMaxWidth(),
+    val recording = state.status.hasRecordingActions
+    val contentInsets = Modifier.padding(horizontal = 20.dp)
+    Column(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            var summaryHeightPx by remember { mutableIntStateOf(0) }
+            val summaryHeight = with(LocalDensity.current) { summaryHeightPx.toDp() }
+            val previewHeight = (maxHeight - summaryHeight).coerceAtLeast(220.dp)
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = if (recording) 0.dp else 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                FieldRecordingControls(
-                    state, locationDenied, notificationDenied, onStartOrResume, onPause, onStop,
-                    onAppSettings, onLocationSettings,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-        }
-        if (state.route.isNotEmpty()) {
-            item(key = "current-route-${state.journeyId}") { FieldRoutePreview(state.route) }
-        }
-        item(key = "saved-journeys-heading") {
-            Text(
-                stringResource(R.string.field_saved_journeys),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            OutlinedButton(
-                onClick = onImportGpx,
-                enabled = importStatus != JourneyImportStatus.ChoosingFile && importStatus != JourneyImportStatus.Importing,
-                shape = MaterialTheme.shapes.small,
-            ) { Text(stringResource(R.string.field_import_gpx)) }
-            JourneyImportMessage(importStatus)
-        }
-        when (savedJourneys) {
-            SavedJourneysUiState.Loading -> item { Text(stringResource(R.string.field_saved_journeys_loading)) }
-            SavedJourneysUiState.Unavailable -> item { Text(stringResource(R.string.field_saved_journeys_unavailable)) }
-            is SavedJourneysUiState.Content -> {
-                if (journeys.isEmpty()) {
-                    item { Text(stringResource(R.string.field_saved_journeys_empty)) }
-                } else {
-                    item(key = "saved-journeys-controls") {
-                        SavedJourneysControls(
-                            query = query,
-                            sort = sort,
-                            onQueryChange = { query = it },
-                            onSortChange = { sort = it },
+                item(key = "recording-controls") {
+                    Column {
+                        FieldRecordingSummary(
+                            state, locationDenied, notificationDenied, onStartOrResume, onAppSettings, onLocationSettings,
+                            modifier = if (recording) Modifier.onSizeChanged { summaryHeightPx = it.height } else contentInsets,
                         )
+                        if (recording && state.route.isNotEmpty()) {
+                            Surface(color = ForestPine, contentColor = Parchment) {
+                                FieldRoutePreview(
+                                    state.route,
+                                    modifier = Modifier.fillMaxWidth().height(previewHeight),
+                                    inRecordingPanel = true,
+                                )
+                            }
+                        }
                     }
-                    if (visibleJourneys.isEmpty()) {
-                        item { Text(stringResource(R.string.field_journeys_no_matches)) }
+                }
+                if (!recording && state.route.isNotEmpty()) {
+                    item(key = "current-route-${state.journeyId}") { FieldRoutePreview(state.route, contentInsets) }
+                }
+                item(key = "saved-journeys-heading") {
+                    Column(contentInsets) {
+                        Text(
+                            stringResource(R.string.field_saved_journeys),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        OutlinedButton(
+                            onClick = onImportGpx,
+                            enabled = importStatus != JourneyImportStatus.ChoosingFile &&
+                                importStatus != JourneyImportStatus.Importing,
+                            shape = MaterialTheme.shapes.small,
+                        ) { Text(stringResource(R.string.field_import_gpx)) }
+                        JourneyImportMessage(importStatus)
                     }
-                    items(visibleJourneys, key = { it.summary.id }) { journey ->
-                        SavedJourneyRow(journey, onOpen = { onOpenJourney(journey.summary.id) })
+                }
+                when (savedJourneys) {
+                    SavedJourneysUiState.Loading -> item {
+                        Text(stringResource(R.string.field_saved_journeys_loading), contentInsets)
+                    }
+                    SavedJourneysUiState.Unavailable -> item {
+                        Text(stringResource(R.string.field_saved_journeys_unavailable), contentInsets)
+                    }
+                    is SavedJourneysUiState.Content -> {
+                        if (journeys.isEmpty()) {
+                            item { Text(stringResource(R.string.field_saved_journeys_empty), contentInsets) }
+                        } else {
+                            item(key = "saved-journeys-controls") {
+                                Column(contentInsets) {
+                                    SavedJourneysControls(
+                                        query = query,
+                                        sort = sort,
+                                        onQueryChange = { query = it },
+                                        onSortChange = { sort = it },
+                                    )
+                                }
+                            }
+                            if (visibleJourneys.isEmpty()) {
+                                item { Text(stringResource(R.string.field_journeys_no_matches), contentInsets) }
+                            }
+                            items(visibleJourneys, key = { it.summary.id }) { journey ->
+                                Column(contentInsets) {
+                                    SavedJourneyRow(journey, onOpen = { onOpenJourney(journey.summary.id) })
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun FieldRecordingControls(
-    state: FieldUiState,
-    locationDenied: Boolean,
-    notificationDenied: Boolean,
-    onStartOrResume: () -> Unit,
-    onPause: () -> Unit,
-    onStop: () -> Unit,
-    onAppSettings: () -> Unit,
-    onLocationSettings: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val segmentStart = state.active?.segmentStart
-    val now by produceState(SystemClock.elapsedRealtime(), segmentStart) {
-        if (segmentStart != null) {
-            while (true) {
-                value = SystemClock.elapsedRealtime()
-                delay(1_000)
-            }
-        }
-    }
-    val statusLabel = when (state.status) {
-        FieldStatus.Loading -> R.string.field_loading
-        FieldStatus.Ready -> R.string.field_ready
-        FieldStatus.Recording -> R.string.field_recording
-        FieldStatus.Paused -> R.string.field_paused
-        FieldStatus.Interrupted -> R.string.field_interrupted
-        FieldStatus.Saved -> R.string.field_saved
-        FieldStatus.Unavailable -> R.string.field_unavailable
-    }
-
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(statusLabel), style = MaterialTheme.typography.titleLarge)
-        if (state.journeyId != null) {
-            Text(journeyElapsedLabel(state.elapsedMillis(now)), style = MaterialTheme.typography.headlineSmall)
-            Text(journeyDistanceLabel(state.distanceMeters))
-            Text(pluralStringResource(R.plurals.field_points, state.pointCount, state.pointCount))
-        }
-        if (state.status == FieldStatus.Interrupted) Text(stringResource(R.string.field_recovered))
-        if (state.status == FieldStatus.Recording) {
-            when (state.active?.gps) {
-                GpsStatus.Waiting -> Text(stringResource(R.string.field_waiting_for_gps))
-                GpsStatus.Disabled -> {
-                    Text(stringResource(R.string.field_gps_disabled))
-                    OutlinedButton(onClick = onLocationSettings, shape = MaterialTheme.shapes.small) {
-                        Text(stringResource(R.string.field_location_settings))
-                    }
-                }
-                else -> Unit
-            }
-        }
-        if (locationDenied) {
-            Text(stringResource(R.string.field_precise_required))
-            OutlinedButton(onClick = onAppSettings, shape = MaterialTheme.shapes.small) {
-                Text(stringResource(R.string.field_app_settings))
-            }
-        }
-        if (notificationDenied) Text(stringResource(R.string.field_notifications_off))
-        if (state.failed) Text(stringResource(R.string.field_recording_error), color = MaterialTheme.colorScheme.error)
-
-        when (state.status) {
-            FieldStatus.Ready, FieldStatus.Saved, FieldStatus.Interrupted, FieldStatus.Paused -> {
-                val label = when (state.status) {
-                    FieldStatus.Interrupted, FieldStatus.Paused -> R.string.field_resume
-                    else -> R.string.field_start
-                }
-                PrimaryActionButton(label, onStartOrResume, Modifier.fillMaxWidth(), enabled = !state.busy)
-            }
-            FieldStatus.Recording -> {
-                PrimaryActionButton(R.string.field_pause, onPause, Modifier.fillMaxWidth(), enabled = !state.busy)
-            }
-            else -> Unit
-        }
-        if (state.status in setOf(FieldStatus.Recording, FieldStatus.Paused, FieldStatus.Interrupted)) {
-            OutlinedButton(
-                onClick = onStop,
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
-            ) {
-                Text(stringResource(R.string.field_stop))
-            }
+        if (recording) {
+            FieldRecordingActionBar(state, onStartOrResume, onPause, onStop)
         }
     }
 }

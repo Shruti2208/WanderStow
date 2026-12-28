@@ -1,5 +1,6 @@
 package com.shruti.wanderstow.ui.trips
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,15 +31,6 @@ internal fun TripOfflineReadinessSummary(
         readiness == null || mapStatus == OfflineMapStatus.Checking -> R.string.trip_summary_checking
         else -> R.string.trip_summary_incomplete
     }
-    val mapLabel = when (mapStatus) {
-        OfflineMapStatus.Checking -> R.string.trip_map_status_checking
-        OfflineMapStatus.NotSaved -> R.string.trip_status_not_saved
-        OfflineMapStatus.Starting, OfflineMapStatus.Downloading -> R.string.trip_map_status_downloading
-        OfflineMapStatus.Paused -> R.string.trip_map_status_paused
-        OfflineMapStatus.Ready -> R.string.trip_status_ready
-        OfflineMapStatus.Failed -> R.string.trip_map_status_unavailable
-        OfflineMapStatus.LimitReached -> R.string.trip_map_status_limit
-    }
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -62,19 +54,8 @@ internal fun TripOfflineReadinessSummary(
                     ),
                 )
             }
-            ReadinessDetail(stringResource(R.string.trip_summary_map, stringResource(mapLabel)))
-            when (readiness?.destinationCoverage) {
-                MapCoverage.Outside -> ReadinessDetail(stringResource(R.string.trip_summary_destination_outside))
-                MapCoverage.Unknown -> ReadinessDetail(stringResource(R.string.trip_summary_destination_unknown))
-                else -> Unit
-            }
-            if (readiness != null) {
-                val count = readiness.savedPlacesOutsideMap
-                when {
-                    count == null -> ReadinessDetail(stringResource(R.string.trip_summary_places_unknown))
-                    count > 0 -> ReadinessDetail(pluralStringResource(R.plurals.trip_summary_places_outside, count, count))
-                }
-            }
+            ReadinessDetail(stringResource(R.string.trip_summary_map, stringResource(mapStatus.readinessLabel)))
+            if (readiness != null) TripMapCoverageDetails(readiness)
         }
     }
 }
@@ -82,4 +63,29 @@ internal fun TripOfflineReadinessSummary(
 @Composable
 private fun ReadinessDetail(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall)
+}
+
+internal val OfflineMapStatus.readinessLabel: Int
+    @StringRes get() = when (this) {
+        OfflineMapStatus.Checking -> R.string.trip_map_status_checking
+        OfflineMapStatus.NotSaved -> R.string.trip_status_not_saved
+        OfflineMapStatus.Starting, OfflineMapStatus.Downloading -> R.string.trip_map_status_downloading
+        OfflineMapStatus.Paused -> R.string.trip_map_status_paused
+        OfflineMapStatus.Ready -> R.string.trip_status_ready
+        OfflineMapStatus.Failed -> R.string.trip_map_status_unavailable
+        OfflineMapStatus.LimitReached -> R.string.trip_map_status_limit
+    }
+
+@Composable
+internal fun TripMapCoverageDetails(readiness: TripOfflineReadinessUiState) {
+    when (readiness.destinationCoverage) {
+        MapCoverage.Outside -> ReadinessDetail(stringResource(R.string.trip_summary_destination_outside))
+        MapCoverage.Unknown -> ReadinessDetail(stringResource(R.string.trip_summary_destination_unknown))
+        MapCoverage.Inside -> Unit
+    }
+    val count = readiness.savedPlacesOutsideMap
+    when {
+        count == null -> ReadinessDetail(stringResource(R.string.trip_summary_places_unknown))
+        count > 0 -> ReadinessDetail(pluralStringResource(R.plurals.trip_summary_places_outside, count, count))
+    }
 }

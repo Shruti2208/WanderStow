@@ -335,13 +335,21 @@ internal fun SavedJourneyRow(journey: SavedJourneyListItem, onOpen: () -> Unit) 
 }
 
 @Composable
-internal fun journeyElapsedLabel(elapsedMillis: Long): String {
+internal fun journeyElapsedLabel(elapsedMillis: Long): String =
+    stringResource(R.string.field_elapsed, journeyElapsedTime(elapsedMillis))
+
+@Composable
+internal fun journeyElapsedTime(elapsedMillis: Long): String {
     val seconds = elapsedMillis / 1_000
-    return stringResource(R.string.field_elapsed, seconds / 3_600, seconds / 60 % 60, seconds % 60)
+    return stringResource(R.string.field_elapsed_time, seconds / 3_600, seconds / 60 % 60, seconds % 60)
 }
 
 @Composable
-internal fun journeyDistanceLabel(meters: Double): String = if (meters < 1_000) {
+internal fun journeyDistanceLabel(meters: Double): String =
+    stringResource(R.string.field_distance, journeyDistanceValue(meters))
+
+@Composable
+internal fun journeyDistanceValue(meters: Double): String = if (meters < 1_000) {
     stringResource(R.string.field_distance_meters, meters)
 } else {
     stringResource(R.string.field_distance_kilometers, meters / 1_000)

@@ -46,6 +46,7 @@ internal fun ActiveTripCard(
     mapStatus: OfflineMapStatus,
     onEdit: () -> Unit,
     onOverview: () -> Unit,
+    timeline: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     var showCredit by rememberSaveable(cover?.credit?.sourceUrl) { mutableStateOf(false) }
@@ -58,8 +59,14 @@ internal fun ActiveTripCard(
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(modifier = Modifier.clickable(onClickLabel = openLabel, onClick = onOverview)) {
+            if (timeline != null) NextTripHeadline()
             if (cover != null) TripCoverPhoto(cover, trip.destination)
             Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
+                if (timeline != null) {
+                    TripOfflineReadinessSummary(
+                        readiness, mapStatus, modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -79,14 +86,19 @@ internal fun ActiveTripCard(
                 Text(
                     text = trip.name,
                     color = colors.primary,
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = if (timeline != null) MaterialTheme.typography.titleLarge
+                    else MaterialTheme.typography.titleMedium.copy(
                         fontSize = 22.sp,
                         lineHeight = 28.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
                 )
                 TripDates(trip, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
-                TripOfflineReadinessSummary(readiness, mapStatus, modifier = Modifier.padding(top = 12.dp))
+                if (timeline == null) {
+                    TripOfflineReadinessSummary(readiness, mapStatus, modifier = Modifier.padding(top = 12.dp))
+                } else {
+                    timeline()
+                }
                 HorizontalDivider(
                     modifier = Modifier.padding(top = 14.dp, bottom = 12.dp),
                     color = colors.outlineVariant,

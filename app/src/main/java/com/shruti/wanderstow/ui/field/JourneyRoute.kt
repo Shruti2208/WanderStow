@@ -8,6 +8,8 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
+internal const val LATEST_ROUTE_POINT = "latest-route-point"
+
 internal data class RouteCoordinate(val latitude: Double, val longitude: Double)
 
 internal fun List<JourneyPointEntity>.toRoute(): List<List<RouteCoordinate>> =
@@ -17,10 +19,15 @@ internal fun List<JourneyPointEntity>.toRoute(): List<List<RouteCoordinate>> =
 
 internal fun List<List<RouteCoordinate>>.toGeoJson(): FeatureCollection {
     val features = buildList {
-        for (segment in this@toGeoJson) {
+        val segments = this@toGeoJson.filter { it.isNotEmpty() }
+        segments.forEachIndexed { index, segment ->
             val points = segment.map { Point.fromLngLat(it.longitude, it.latitude) }
-            if (points.size >= 2) add(Feature.fromGeometry(LineString.fromLngLats(points)))
-            points.forEach { add(Feature.fromGeometry(it)) }
+            if (points.size > 1) add(Feature.fromGeometry(LineString.fromLngLats(points)))
+            if (index == segments.lastIndex) {
+                add(Feature.fromGeometry(points.last()).apply { addBooleanProperty(LATEST_ROUTE_POINT, true) })
+            } else if (points.size == 1) {
+                add(Feature.fromGeometry(points.single()))
+            }
         }
     }
     return FeatureCollection.fromFeatures(features)

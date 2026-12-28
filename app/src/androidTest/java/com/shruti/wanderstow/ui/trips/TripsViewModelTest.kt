@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.data.local.WanderStowDatabase
+import com.shruti.wanderstow.itinerary.data.ItineraryItemRepositoryImpl
 import com.shruti.wanderstow.offline.data.PlacesPackRepository
 import com.shruti.wanderstow.offline.data.local.PlacesPackEntity
 import com.shruti.wanderstow.places.amenity.AmenityDiscovery
@@ -60,6 +61,7 @@ class TripsViewModelTest {
                             WeatherRepositoryImpl(database.forecastDao(), search, OpenMeteoForecast()),
                             PlacesPackRepository(database.placesPackDao(), search, discovery),
                             SavedPlaceRepositoryImpl(database.savedPlaceDao()),
+                            ItineraryItemRepositoryImpl(database.itineraryItemDao()),
                         )
                     }
                 }
@@ -75,8 +77,8 @@ class TripsViewModelTest {
                 id = UUID(0, 1),
                 name = "Lake District weekend",
                 destination = "Grasmere",
-                startDate = LocalDate.of(2027, 7, 17),
-                endDate = LocalDate.of(2027, 7, 19),
+                startDate = LocalDate.now().plusDays(7),
+                endDate = LocalDate.now().plusDays(9),
             )
             val archived = active.copy(
                 id = UUID(0, 2),
@@ -92,7 +94,7 @@ class TripsViewModelTest {
             dao.insert(archived.toEntity())
 
             assertEquals(
-                TripsUiState.Content(listOf(active), listOf(archived)),
+                TripsUiState.Content(listOf(active), listOf(archived), nextTrip = active),
                 withTimeout(5_000) { observed.await() },
             )
             val coverage = async {

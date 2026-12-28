@@ -18,11 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -37,27 +37,23 @@ import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.packing.PackingListItem
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
-import com.shruti.wanderstow.ui.components.TripActionsMenu
+import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.explore.OfflineMapViewModel
 import com.shruti.wanderstow.ui.trips.MapCoverage
 import com.shruti.wanderstow.ui.trips.Readiness
-import com.shruti.wanderstow.ui.trips.TripOfflineReadinessSummary
 import com.shruti.wanderstow.ui.trips.TripOfflineReadinessUiState
 import com.shruti.wanderstow.ui.trips.reminder.TripReminderSection
-import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.UUID
 
 @Composable
 internal fun TripOverviewRoute(
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onOpenItinerary: () -> Unit,
+    onOpenItinerary: (LocalDate?) -> Unit,
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
     onOpenJournal: () -> Unit,
@@ -68,20 +64,26 @@ internal fun TripOverviewRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mapStatus by mapViewModel.status.collectAsStateWithLifecycle()
     LaunchedEffect(mapViewModel) { mapViewModel.load() }
+    val destination = (state as? TripOverviewUiState.Content)?.trip?.destination
+    val cover by key(destination) {
+        produceState<TripCover?>(initialValue = null, key1 = viewModel) {
+            value = destination?.let { viewModel.loadCover(it) }
+        }
+    }
     TripOverviewScreen(
         state, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
         viewModel::prepareTrip, viewModel::cancelPreparation,
-        mapStatus, onOpenOfflineMap,
+        mapStatus, onOpenOfflineMap, cover = cover,
         reminder = { trip -> TripReminderSection(trip) },
     )
 }
 
 @Composable
-private fun TripOverviewScreen(
+internal fun TripOverviewScreen(
     state: TripOverviewUiState,
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onOpenItinerary: () -> Unit,
+    onOpenItinerary: (LocalDate?) -> Unit,
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
     onOpenJournal: () -> Unit,
@@ -89,15 +91,12 @@ private fun TripOverviewScreen(
     onCancelPreparation: () -> Unit,
     mapStatus: OfflineMapStatus,
     onOpenOfflineMap: () -> Unit,
+    cover: TripCover? = null,
     reminder: @Composable (Trip) -> Unit = {},
 ) {
-    val content = state as? TripOverviewUiState.Content
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        PageHeader(
-            title = content?.trip?.name ?: stringResource(R.string.trip_overview_title),
-            onBack = onBack,
-        ) {
-            if (content != null) TripActionsMenu(content.trip.name, onEdit, tint = Parchment)
+        if (state !is TripOverviewUiState.Content) {
+            PageHeader(R.string.trip_overview_title, onBack)
         }
 
         when (state) {
@@ -108,7 +107,7 @@ private fun TripOverviewScreen(
             )
             is TripOverviewUiState.Content ->
                 TripOverviewContent(
-                    state, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
+                    state, cover, onBack, onEdit, onOpenItinerary, onOpenPacking, onOpenPlaces, onOpenJournal,
                     onPrepareTrip, onCancelPreparation,
                     mapStatus, onOpenOfflineMap, reminder,
                 )
@@ -119,7 +118,10 @@ private fun TripOverviewScreen(
 @Composable
 private fun TripOverviewContent(
     state: TripOverviewUiState.Content,
-    onOpenItinerary: () -> Unit,
+    cover: TripCover?,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onOpenItinerary: (LocalDate?) -> Unit,
     onOpenPacking: () -> Unit,
     onOpenPlaces: () -> Unit,
     onOpenJournal: () -> Unit,
@@ -129,76 +131,49 @@ private fun TripOverviewContent(
     onOpenOfflineMap: () -> Unit,
     reminder: @Composable (Trip) -> Unit,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val dateFormat = remember(locale) {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-    }
     val trip = state.trip
-    val start = dateFormat.format(trip.startDate)
-    val end = dateFormat.format(trip.endDate)
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
     ) {
+        TripDestinationHeader(trip, cover, onBack, onEdit)
         Column(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(trip.destination, style = MaterialTheme.typography.titleLarge)
-            OverviewDetail(if (trip.startDate == trip.endDate) start else stringResource(R.string.trip_overview_dates, start, end))
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TripMapPreview(mapStatus, onOpenOfflineMap)
-            TripDownloadAction(
-                state.preparation, mapStatus, state.usesGrasmereMap, onPrepareTrip, onCancelPreparation,
-            )
-        }
-        TripOfflineReadinessSummary(state.offlineReadiness, mapStatus)
-
-        if (!trip.startDate.isBefore(LocalDate.now())) reminder(trip)
-
-        OverviewSection(R.string.trip_itinerary, onOpenItinerary) {
-            if (state.itinerary.isEmpty()) {
-                OverviewDetail(stringResource(R.string.itinerary_empty))
-            } else {
-                state.itinerary.take(3).forEach { item ->
-                    Column {
-                        Text(item.title, style = MaterialTheme.typography.titleSmall)
-                        OverviewDetail(dateFormat.format(item.date))
-                    }
-                }
-            }
-        }
-        OverviewSection(R.string.packing_list_title, onOpenPacking) {
-            if (state.packing.isEmpty()) {
-                OverviewDetail(stringResource(R.string.packing_list_empty))
-            } else {
-                OverviewDetail(stringResource(R.string.trip_overview_packed_count, state.packedCount, state.packing.size))
-                LinearProgressIndicator(
-                    progress = { state.packedCount.toFloat() / state.packing.size },
-                    modifier = Modifier.fillMaxWidth(),
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TripMapPreview(mapStatus, onOpenOfflineMap)
+                TripDownloadAction(
+                    state.preparation, mapStatus, state.usesGrasmereMap, onPrepareTrip, onCancelPreparation,
                 )
             }
-        }
-        OverviewSection(R.string.saved_places_title, onOpenPlaces) {
-            if (state.places.isEmpty()) {
-                OverviewDetail(stringResource(R.string.saved_places_empty))
-            } else {
-                state.places.take(3).forEach { place -> OverviewDetail(place.name) }
-            }
-        }
-        if (state.places.take(3).any { it.amenityType != null }) OpenStreetMapAttribution()
-        OverviewSection(R.string.journal_timeline_title, onOpenJournal) {}
-        TripOfflineReadinessSection(
-            state.offlineReadiness,
-            state.downloadedPlaces,
-        )
+            TripOfflineReadinessSection(state, mapStatus)
 
-        TripWeatherSection(state.weather)
+            if (!trip.startDate.isBefore(LocalDate.now())) reminder(trip)
+
+            TripOverviewItinerary(trip, state.itinerary, onOpenItinerary)
+            OverviewSection(R.string.packing_list_title, onOpenPacking) {
+                if (state.packing.isEmpty()) {
+                    OverviewDetail(stringResource(R.string.packing_list_empty))
+                } else {
+                    OverviewDetail(stringResource(R.string.trip_overview_packed_count, state.packedCount, state.packing.size))
+                    LinearProgressIndicator(
+                        progress = { state.packedCount.toFloat() / state.packing.size },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            OverviewSection(R.string.saved_places_title, onOpenPlaces) {
+                if (state.places.isEmpty()) {
+                    OverviewDetail(stringResource(R.string.saved_places_empty))
+                } else {
+                    state.places.take(3).forEach { place -> OverviewDetail(place.name) }
+                }
+            }
+            if (state.places.take(3).any { it.amenityType != null }) OpenStreetMapAttribution()
+            OverviewSection(R.string.journal_timeline_title, onOpenJournal) {}
+            TripWeatherSection(state.weather)
+        }
     }
 }
 

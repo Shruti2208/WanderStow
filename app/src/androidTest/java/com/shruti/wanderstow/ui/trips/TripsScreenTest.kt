@@ -10,12 +10,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
@@ -56,6 +58,7 @@ class TripsScreenTest {
                     onOpenOverview = { openedTrip = it },
                     loadCover = { null },
                     mapStatus = OfflineMapStatus.Ready,
+                    observeItinerary = { flowOf(Result.success(emptyList())) },
                     observeReadiness = {
                         flowOf(TripOfflineReadinessUiState(
                             Readiness.Ready, Readiness.Ready, MapCoverage.Outside, savedPlacesOutsideMap = 1,
@@ -102,6 +105,43 @@ class TripsScreenTest {
     }
 
     @Test
+    fun upcomingTripLeadsTheActiveListWithItsSavedPlans() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val date = LocalDate.of(2027, 7, 17)
+        val trip = Trip(UUID.randomUUID(), "Lake District weekend", "Grasmere", date, date.plusDays(2))
+        val past = trip.copy(id = UUID.randomUUID(), name = "Past trip", startDate = date.minusDays(7))
+        val plan = ItineraryItem(UUID.randomUUID(), trip.id, date, "Arrive at Grasmere", position = 0)
+        var openedTrip: UUID? = null
+        compose.setContent {
+            WanderStowTheme {
+                TripsScreen(
+                    state = TripsUiState.Content(listOf(past, trip), emptyList(), nextTrip = trip),
+                    onCreateTrip = {},
+                    onEditTrip = {},
+                    onOpenOverview = { openedTrip = it },
+                    loadCover = { null },
+                    mapStatus = OfflineMapStatus.Ready,
+                    observeReadiness = { flowOf(TripOfflineReadinessUiState()) },
+                    observeItinerary = { id ->
+                        assertEquals(trip.id, id)
+                        flowOf(Result.success(listOf(plan)))
+                    },
+                )
+            }
+        }
+
+        val headline = compose.onNodeWithText(context.getString(R.string.trips_next_escape))
+        headline.assertIsDisplayed()
+        compose.onNodeWithText(plan.title, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(trip.name).performClick()
+        compose.runOnIdle { assertEquals(trip.id, openedTrip) }
+
+        compose.onNodeWithText(context.getString(R.string.trips_archived)).performClick()
+        headline.assertDoesNotExist()
+        compose.onNodeWithText(plan.title, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
     fun loadsActiveCoverByDestinationAndShowsItsCredit() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val date = LocalDate.of(2027, 7, 17)
@@ -132,6 +172,7 @@ class TripsScreenTest {
                             cover
                         },
                         mapStatus = OfflineMapStatus.NotSaved,
+                        observeItinerary = { flowOf(Result.success(emptyList())) },
                         observeReadiness = { flowOf(TripOfflineReadinessUiState()) },
                     )
                 }

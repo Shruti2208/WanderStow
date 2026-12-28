@@ -73,6 +73,9 @@ internal class ExploreViewModel @Inject constructor(
     private var nearbyJob: Job? = null
 
     init {
+        if (mapFilter.value == MapPlaceFilter.Other) {
+            selectMapFilter(MapPlaceFilter.All)
+        }
         viewModelScope.launch {
             trips.activeTrips
                 .catch { mutableState.update { it.copy(activeTrips = null, tripsUnavailable = true) } }

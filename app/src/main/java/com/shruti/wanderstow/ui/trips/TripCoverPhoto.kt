@@ -20,11 +20,15 @@ import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.trips.cover.TripCoverCredit
 
 @Composable
-internal fun TripCoverPhoto(cover: TripCover, destination: String) {
+internal fun TripCoverPhoto(
+    cover: TripCover,
+    destination: String,
+    modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+) {
     Image(
         bitmap = cover.bitmap.asImageBitmap(),
         contentDescription = stringResource(R.string.trips_cover_photo, destination),
-        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+        modifier = modifier,
         contentScale = ContentScale.Crop,
     )
 }

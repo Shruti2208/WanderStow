@@ -1,13 +1,22 @@
 package com.shruti.wanderstow.ui.explore
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -18,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
@@ -41,7 +51,6 @@ internal fun ExploreMapContent(
     val trips = state.activeTrips
     val selectedTrip = trips?.firstOrNull { it.id == mapPlaces.tripId }
     var showTrips by rememberSaveable { mutableStateOf(false) }
-    var showFilters by rememberSaveable { mutableStateOf(false) }
     var showOfflineMap by rememberSaveable { mutableStateOf(false) }
     var savedRegionSelected by rememberSaveable { mutableStateOf(false) }
     val useSavedRegion = savedRegionSelected && offlineMapStatus == OfflineMapStatus.Ready
@@ -53,6 +62,11 @@ internal fun ExploreMapContent(
         }
     }
     val selectedPlace = visiblePlaces.firstOrNull { it.id.toString() == placeId }
+    var detailsPlaceId by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = selectedPlace != null && !showOfflineMap && detailsPlaceId != placeId) {
+        placeId = null
+        detailsPlaceId = null
+    }
 
     Column(modifier) {
         Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp)) {
@@ -81,44 +95,17 @@ internal fun ExploreMapContent(
                     }
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (selectedTrip != null) {
-                    Box {
-                        OutlinedButton(
-                            onClick = { showFilters = true },
-                            shape = MaterialTheme.shapes.small,
-                        ) {
-                            Text(stringResource(R.string.explore_map_filter, stringResource(filter.label)))
-                        }
-                        DropdownMenu(expanded = showFilters, onDismissRequest = { showFilters = false }) {
-                            MapPlaceFilter.entries.forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(option.label)) },
-                                    onClick = {
-                                        showFilters = false
-                                        placeId = null
-                                        onSelectFilter(option)
-                                    },
-                                )
-                            }
-                        }
+            MapFilterChips(
+                filter = filter,
+                enabled = selectedTrip != null,
+                onSelect = { option ->
+                    if (option != filter) {
+                        placeId = null
+                        detailsPlaceId = null
+                        onSelectFilter(option)
                     }
-                }
-                OutlinedButton(
-                    onClick = {
-                        if (useSavedRegion) {
-                            savedRegionSelected = false
-                            placeId = null
-                        } else {
-                            showOfflineMap = true
-                        }
-                    },
-                    shape = MaterialTheme.shapes.small,
-                ) {
-                    val label = if (useSavedRegion) R.string.explore_offline_show_all else R.string.explore_offline_map
-                    Text(stringResource(label))
-                }
-            }
+                },
+            )
             val message = when {
                 state.tripsUnavailable -> R.string.explore_trips_unavailable
                 trips == null -> R.string.explore_trips_loading
@@ -131,14 +118,47 @@ internal fun ExploreMapContent(
                 else -> null
             }
             message?.let { ExploreNotice(stringResource(it)) }
+            ExploreOfflineMapBanner(
+                status = offlineMapStatus,
+                useSavedRegion = useSavedRegion,
+                modifier = Modifier.padding(top = 8.dp),
+                onClick = {
+                    if (useSavedRegion) {
+                        savedRegionSelected = false
+                        placeId = null
+                    } else {
+                        showOfflineMap = true
+                    }
+                },
+            )
         }
-        ExploreMap(
-            places = mapPlaces,
-            visiblePlaces = visiblePlaces,
-            useSavedRegion = useSavedRegion,
-            onSelectPlace = { placeId = it },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val maxCardHeight = maxHeight * 0.6f
+            Column(Modifier.fillMaxSize()) {
+                ExploreMap(
+                    places = mapPlaces,
+                    visiblePlaces = visiblePlaces,
+                    useSavedRegion = useSavedRegion,
+                    onSelectPlace = {
+                        detailsPlaceId = null
+                        placeId = it
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+                if (selectedPlace != null) {
+                    ExploreSelectedPlaceCard(
+                        place = selectedPlace,
+                        mapStatus = offlineMapStatus,
+                        onOpenMaps = { detailsPlaceId = placeId },
+                        onDismiss = {
+                            detailsPlaceId = null
+                            placeId = null
+                        },
+                        modifier = Modifier.heightIn(max = maxCardHeight),
+                    )
+                }
+            }
+        }
     }
 
     if (showOfflineMap) {
@@ -155,5 +175,47 @@ internal fun ExploreMapContent(
         )
     }
 
-    selectedPlace?.let { SavedPlaceMapDialog(it, onDismiss = { placeId = null }) }
+    if (selectedPlace != null && detailsPlaceId == placeId) {
+        SavedPlaceMapDialog(selectedPlace, onDismiss = { detailsPlaceId = null })
+    }
+}
+
+@Composable
+private fun MapFilterChips(
+    filter: MapPlaceFilter,
+    enabled: Boolean,
+    onSelect: (MapPlaceFilter) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        MapPlaceFilter.entries.filterNot { it == MapPlaceFilter.Other }.forEach { option ->
+            val icon = option.icon
+            FilterChip(
+                selected = option == filter,
+                onClick = { onSelect(option) },
+                enabled = enabled,
+                label = {
+                    Text(stringResource(option.label), style = MaterialTheme.typography.labelMedium)
+                },
+                leadingIcon = icon?.let { drawable ->
+                    {
+                        Icon(
+                            painterResource(drawable),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                },
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = colors.primary,
+                    selectedLabelColor = colors.onPrimary,
+                    selectedLeadingIconColor = colors.onPrimary,
+                ),
+            )
+        }
+    }
 }

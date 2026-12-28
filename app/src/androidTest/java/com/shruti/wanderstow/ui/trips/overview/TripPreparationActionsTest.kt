@@ -114,6 +114,7 @@ class TripPreparationActionsTest {
                         TripPreparationCoordinator(
                             weather, placesPacks, checkpoints, FakeOfflineMapDownloader(OfflineMapStatus.Ready),
                         ),
+                        EmptyTripCoverRepository,
                         SavedStateHandle(mapOf(TRIP_ID_ARGUMENT to tripId)),
                     )
                 }

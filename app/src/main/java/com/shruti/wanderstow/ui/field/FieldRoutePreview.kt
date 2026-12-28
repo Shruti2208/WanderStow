@@ -1,5 +1,6 @@
 package com.shruti.wanderstow.ui.field
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -31,7 +34,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.maps.GrasmereRegion
 import com.shruti.wanderstow.maps.rememberMapView
-import com.shruti.wanderstow.ui.theme.ForestPine
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.theme.TrailOrange
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +45,11 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression.all
+import org.maplibre.android.style.expressions.Expression.eq
+import org.maplibre.android.style.expressions.Expression.geometryType
+import org.maplibre.android.style.expressions.Expression.has
+import org.maplibre.android.style.expressions.Expression.not
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
@@ -50,7 +57,11 @@ import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
 
 @Composable
-internal fun FieldRoutePreview(route: List<List<RouteCoordinate>>) {
+internal fun FieldRoutePreview(
+    route: List<List<RouteCoordinate>>,
+    modifier: Modifier = Modifier,
+    inRecordingPanel: Boolean = false,
+) {
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     var routeOnly by remember { mutableStateOf(false) }
@@ -76,6 +87,7 @@ internal fun FieldRoutePreview(route: List<List<RouteCoordinate>>) {
             }
 
             val onStyleLoaded: (Style) -> Unit = { loadedStyle ->
+                loadedStyle.applyFieldMapPalette()
                 loadedStyle.addRouteLayers()
                 style = loadedStyle
             }
@@ -103,8 +115,12 @@ internal fun FieldRoutePreview(route: List<List<RouteCoordinate>>) {
         map?.frameRoute(route, padding)
     }
 
-    Column {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier) {
+        val headingModifier = if (inRecordingPanel) Modifier.padding(horizontal = 16.dp) else Modifier
+        Row(
+            modifier = headingModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 stringResource(R.string.field_route_preview),
                 style = MaterialTheme.typography.titleMedium,
@@ -116,9 +132,19 @@ internal fun FieldRoutePreview(route: List<List<RouteCoordinate>>) {
                     followRoute = true
                     fitRequest++
                 },
-            ) { Text(stringResource(R.string.field_fit_route)) }
+            ) {
+                Text(
+                    stringResource(R.string.field_fit_route),
+                    color = if (inRecordingPanel && style != null) Parchment else Color.Unspecified,
+                )
+            }
         }
-        Box(Modifier.fillMaxWidth().height(240.dp).onSizeChanged { size = it }) {
+        val mapHeight = if (inRecordingPanel) Modifier.weight(1f) else Modifier.height(240.dp)
+        Box(
+            mapHeight.fillMaxWidth()
+                .background(Color(android.graphics.Color.parseColor(FIELD_MAP_GROUND)))
+                .onSizeChanged { size = it },
+        ) {
             AndroidView(
                 factory = { mapView },
                 modifier = Modifier.fillMaxSize(),
@@ -127,13 +153,18 @@ internal fun FieldRoutePreview(route: List<List<RouteCoordinate>>) {
             if (style == null) {
                 Text(
                     stringResource(R.string.field_route_loading),
+                    color = Parchment,
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
         }
         if (routeOnly) {
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.field_basemap_unavailable), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.field_basemap_unavailable),
+                modifier = headingModifier,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
@@ -142,19 +173,31 @@ private fun Style.addRouteLayers() {
     addSource(GeoJsonSource(ROUTE_SOURCE))
     addLayer(
         LineLayer(ROUTE_LINES, ROUTE_SOURCE).withProperties(
-            PropertyFactory.lineColor(ForestPine.toArgb()),
-            PropertyFactory.lineWidth(4f),
+            PropertyFactory.lineColor(TrailOrange.toArgb()),
+            PropertyFactory.lineWidth(5f),
             PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
             PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
         ),
     )
     addLayer(
-        CircleLayer(ROUTE_POINTS, ROUTE_SOURCE).withProperties(
-            PropertyFactory.circleColor(TrailOrange.toArgb()),
-            PropertyFactory.circleRadius(4f),
-            PropertyFactory.circleStrokeColor(Parchment.toArgb()),
-            PropertyFactory.circleStrokeWidth(1f),
-        ),
+        CircleLayer(ROUTE_POINTS, ROUTE_SOURCE)
+            .withFilter(all(eq(geometryType(), "Point"), not(has(LATEST_ROUTE_POINT))))
+            .withProperties(
+                PropertyFactory.circleColor(TrailOrange.toArgb()),
+                PropertyFactory.circleRadius(3f),
+                PropertyFactory.circleStrokeColor(Parchment.toArgb()),
+                PropertyFactory.circleStrokeWidth(1f),
+            ),
+    )
+    addLayer(
+        CircleLayer(ROUTE_POSITION, ROUTE_SOURCE)
+            .withFilter(has(LATEST_ROUTE_POINT))
+            .withProperties(
+                PropertyFactory.circleColor(TrailOrange.toArgb()),
+                PropertyFactory.circleRadius(7f),
+                PropertyFactory.circleStrokeColor(Parchment.toArgb()),
+                PropertyFactory.circleStrokeWidth(2.5f),
+            ),
     )
 }
 
@@ -171,8 +214,9 @@ private fun MapLibreMap.frameRoute(route: List<List<RouteCoordinate>>, padding: 
 private const val ROUTE_SOURCE = "wanderstow-journey"
 private const val ROUTE_LINES = "wanderstow-journey-lines"
 private const val ROUTE_POINTS = "wanderstow-journey-points"
+private const val ROUTE_POSITION = "wanderstow-journey-position"
 private const val ROUTE_ONLY_STYLE = """
     {"version":8,"sources":{},"layers":[
-        {"id":"background","type":"background","paint":{"background-color":"#F4F0E5"}}
+        {"id":"background","type":"background","paint":{"background-color":"$FIELD_MAP_GROUND"}}
     ]}
 """

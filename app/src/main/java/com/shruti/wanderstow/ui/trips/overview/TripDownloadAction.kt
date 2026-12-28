@@ -1,21 +1,35 @@
 package com.shruti.wanderstow.ui.trips.overview
 
+import android.text.format.Formatter
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.shruti.wanderstow.R
+import androidx.compose.ui.unit.dp
+import com.shruti.wanderstow.maps.GrasmereRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.offline.TripPreparationState
 import com.shruti.wanderstow.offline.TripPreparationStatus
-import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import com.shruti.wanderstow.ui.explore.OfflineMapMessage
 
 @Composable
@@ -43,7 +57,13 @@ internal fun TripDownloadAction(
                 (usesGrasmereMap && mapStatus == OfflineMapStatus.Failed) -> R.string.trip_pack_retry
             else -> R.string.trip_pack_prepare
         }
-        PrimaryActionButton(label, onDownload, modifier = Modifier.fillMaxWidth())
+        val mapLimit = if (usesGrasmereMap && mapStatus.canDownload) {
+            stringResource(
+                R.string.trip_pack_map_limit,
+                Formatter.formatShortFileSize(LocalContext.current, GrasmereRegion.MAX_BYTES),
+            )
+        } else null
+        DownloadTripButton(label, mapLimit, onDownload)
     }
 
     val message = when (preparation.status) {
@@ -75,5 +95,24 @@ internal fun TripDownloadAction(
         (mapStatus == OfflineMapStatus.Failed || mapStatus == OfflineMapStatus.LimitReached)
     ) {
         OfflineMapMessage(mapStatus)
+    }
+}
+
+@Composable
+private fun DownloadTripButton(@StringRes label: Int, mapLimit: String?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = ButtonDefaults.buttonColors(containerColor = colors.tertiary, contentColor = colors.onTertiary),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_map_download), contentDescription = null, modifier = Modifier.size(20.dp))
+            Column {
+                Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+                if (mapLimit != null) Text(mapLimit, style = MaterialTheme.typography.labelSmall)
+            }
+        }
     }
 }

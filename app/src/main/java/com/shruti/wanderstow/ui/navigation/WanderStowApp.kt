@@ -44,6 +44,7 @@ import com.shruti.wanderstow.ui.explore.OfflineTripMapRoute
 import com.shruti.wanderstow.ui.field.FieldRoute
 import com.shruti.wanderstow.ui.field.JOURNEY_ID_ARGUMENT
 import com.shruti.wanderstow.ui.field.SavedJourneyRoute
+import com.shruti.wanderstow.ui.itinerary.ITINERARY_DAY_ARGUMENT
 import com.shruti.wanderstow.ui.itinerary.ITINERARY_ITEM_ID_ARGUMENT
 import com.shruti.wanderstow.ui.itinerary.ItineraryRoute
 import com.shruti.wanderstow.ui.itinerary.form.ItineraryItemFormRoute
@@ -268,8 +269,9 @@ internal fun WanderStowApp(
                 TripOverviewRoute(
                     onBack = { navController.popBackStack() },
                     onEdit = { navController.navigate("$EDIT_TRIP_PREFIX/$tripId") { launchSingleTop = true } },
-                    onOpenItinerary = {
-                        navController.navigate("$ITINERARY_PREFIX/$tripId") { launchSingleTop = true }
+                    onOpenItinerary = { day ->
+                        val query = day?.let { "?$ITINERARY_DAY_ARGUMENT=${it.toEpochDay()}" }.orEmpty()
+                        navController.navigate("$ITINERARY_PREFIX/$tripId$query") { launchSingleTop = true }
                     },
                     onOpenPacking = {
                         navController.navigate("$PACKING_LIST_PREFIX/$tripId") { launchSingleTop = true }
@@ -305,11 +307,19 @@ internal fun WanderStowApp(
                 )
             }
             composable(
-                route = ITINERARY_ROUTE,
-                arguments = listOf(navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType }),
+                route = "$ITINERARY_ROUTE?$ITINERARY_DAY_ARGUMENT={$ITINERARY_DAY_ARGUMENT}",
+                arguments = listOf(
+                    navArgument(TRIP_ID_ARGUMENT) { type = NavType.StringType },
+                    navArgument(ITINERARY_DAY_ARGUMENT) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                ),
             ) { entry ->
                 val tripId = requireNotNull(entry.arguments?.getString(TRIP_ID_ARGUMENT))
                 ItineraryRoute(
+                    initialDay = entry.arguments?.getString(ITINERARY_DAY_ARGUMENT)?.toLongOrNull(),
                     onBack = { navController.popBackStack() },
                     backLabel = if (navController.previousBackStackEntry?.destination?.route == TRIP_OVERVIEW_ROUTE) {
                         R.string.trip_back_to_overview

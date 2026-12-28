@@ -91,7 +91,7 @@ class ExploreSearchTest {
             val factory = viewModelFactory {
                 initializer {
                     ExploreViewModel(
-                        search, trips, savedPlaces, SavedStateHandle(), discovery,
+                        search, trips, savedPlaces, SavedStateHandle(mapOf("mapFilter" to MapPlaceFilter.Other)), discovery,
                         OfflineMapRepository(context.applicationContext),
                     )
                 }
@@ -99,6 +99,7 @@ class ExploreSearchTest {
             val viewModel = compose.runOnIdle {
                 ViewModelProvider.create(store, factory)[ExploreViewModel::class]
             }
+            assertEquals(MapPlaceFilter.All, viewModel.mapFilter.value)
             compose.setContent { WanderStowTheme { ExploreRoute(viewModel) } }
 
             compose.onNodeWithText(context.getString(R.string.explore_by_name)).performClick()

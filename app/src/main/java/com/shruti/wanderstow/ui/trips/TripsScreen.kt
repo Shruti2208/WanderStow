@@ -29,8 +29,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
@@ -48,6 +51,7 @@ internal fun TripsRoute(
     viewModel: TripsViewModel = hiltViewModel(),
     mapViewModel: OfflineMapViewModel = hiltViewModel(),
 ) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshToday() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val mapStatus by mapViewModel.status.collectAsStateWithLifecycle()
     val hasActiveTrips = (state as? TripsUiState.Content)?.activeTrips?.isNotEmpty() == true
@@ -57,6 +61,7 @@ internal fun TripsRoute(
         loadCover = viewModel::loadCover,
         mapStatus = mapStatus,
         observeReadiness = viewModel::observeReadiness,
+        observeItinerary = viewModel::observeItinerary,
     )
 }
 
@@ -69,6 +74,7 @@ internal fun TripsScreen(
     loadCover: suspend (String) -> TripCover?,
     mapStatus: OfflineMapStatus,
     observeReadiness: (Trip) -> Flow<TripOfflineReadinessUiState>,
+    observeItinerary: (UUID) -> Flow<Result<List<ItineraryItem>>>,
 ) {
     var showArchived by rememberSaveable { mutableStateOf(false) }
 
@@ -91,7 +97,8 @@ internal fun TripsScreen(
                 TripsUiState.Unavailable -> TripStatus(R.string.trips_unavailable)
                 is TripsUiState.Content -> {
                     TripLists(
-                        current, showArchived, onEditTrip, onOpenOverview, loadCover, mapStatus, observeReadiness,
+                        current, showArchived, onEditTrip, onOpenOverview, loadCover, mapStatus,
+                        observeReadiness, observeItinerary,
                     )
                 }
             }
@@ -139,10 +146,16 @@ private fun TripLists(
     loadCover: suspend (String) -> TripCover?,
     mapStatus: OfflineMapStatus,
     observeReadiness: (Trip) -> Flow<TripOfflineReadinessUiState>,
+    observeItinerary: (UUID) -> Flow<Result<List<ItineraryItem>>>,
 ) {
     val activeScroll = rememberLazyListState()
     val archivedScroll = rememberLazyListState()
-    val trips = if (showArchived) state.archivedTrips else state.activeTrips
+    val nextTrip = state.nextTrip.takeUnless { showArchived }
+    val trips = when {
+        showArchived -> state.archivedTrips
+        nextTrip != null -> listOf(nextTrip) + state.activeTrips.filterNot { it.id == nextTrip.id }
+        else -> state.activeTrips
+    }
     if (trips.isEmpty()) {
         when {
             showArchived -> TripStatus(R.string.trips_archived_empty)
@@ -171,6 +184,13 @@ private fun TripLists(
                             remember(trip, observeReadiness) { observeReadiness(trip) }
                                 .collectAsStateWithLifecycle(initialValue = null)
                         }
+                        val timeline: (@Composable () -> Unit)? = if (trip.id == nextTrip?.id) {
+                            {
+                                val itinerary by remember(trip.id, observeItinerary) { observeItinerary(trip.id) }
+                                    .collectAsStateWithLifecycle(initialValue = null)
+                                NextTripTimeline(itinerary)
+                            }
+                        } else null
                         ActiveTripCard(
                             trip = trip,
                             cover = cover,
@@ -178,6 +198,7 @@ private fun TripLists(
                             mapStatus = mapStatus,
                             onEdit = { onEditTrip(trip.id) },
                             onOverview = { onOpenOverview(trip.id) },
+                            timeline = timeline,
                         )
                     }
                 }

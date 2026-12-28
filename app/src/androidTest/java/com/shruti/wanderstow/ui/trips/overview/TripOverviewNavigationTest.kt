@@ -44,7 +44,11 @@ class TripOverviewNavigationTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val date = LocalDate.of(1900, 7, 15)
         val trip = Trip(UUID.randomUUID(), "Overview fixture", "Grasmere", date, date.plusDays(1))
-        val itinerary = ItineraryItem(UUID.randomUUID(), trip.id, date, "Riverside walk", 0)
+        val itinerary = ItineraryItem(
+            UUID.randomUUID(), trip.id, date, "Riverside walk", 0,
+            notes = List(30) { "Check the riverside trail conditions." }.joinToString("\n"),
+        )
+        val secondDay = ItineraryItem(UUID.randomUUID(), trip.id, date.plusDays(1), "Hill walk", 0)
         val packing = PackingListItem(UUID.randomUUID(), trip.id, "Headlamp")
         val place = SavedPlace(UUID.randomUUID(), trip.id, "Grasmere village", 54.46051, -3.02217)
         val outsidePlace = SavedPlace(UUID.randomUUID(), trip.id, "Windermere pier", 54.38, -2.91)
@@ -56,6 +60,7 @@ class TripOverviewNavigationTest {
             runBlocking {
                 database.tripDao().insert(trip.toEntity())
                 database.itineraryItemDao().insert(itinerary.toEntity())
+                database.itineraryItemDao().insert(secondDay.toEntity())
                 database.packingListItemDao().insert(packing.toEntity())
                 database.savedPlaceDao().insert(place.toEntity())
                 database.savedPlaceDao().insert(outsidePlace.toEntity())
@@ -89,11 +94,15 @@ class TripOverviewNavigationTest {
                 }
                 compose.onNodeWithText(trip.name).assertIsDisplayed()
                 compose.onNodeWithText(trip.destination).assertIsDisplayed()
-                compose.onNodeWithText(coverageNotice).assertIsDisplayed()
+                compose.onNodeWithText(coverageNotice).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText(itinerary.title).performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText(place.name).performScrollTo().assertIsDisplayed()
 
                 compose.onNodeWithText(context.getString(R.string.trip_itinerary)).performScrollTo().performClick()
+                compose.onNodeWithText(itinerary.title).assertIsDisplayed()
+                compose.onNodeWithText(back).performClick()
+                compose.onNodeWithText(secondDay.title).performScrollTo().performClick()
+                compose.onNodeWithText(secondDay.title).assertIsDisplayed()
                 compose.onNodeWithText(back).performClick()
                 compose.onNodeWithText(context.getString(R.string.saved_places_title)).performScrollTo().performClick()
                 compose.onNodeWithText(back).performClick()

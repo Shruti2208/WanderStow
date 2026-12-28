@@ -8,6 +8,7 @@ import com.shruti.wanderstow.offline.TripPreparationCoordinator
 import com.shruti.wanderstow.offline.data.PlacesPackRepository
 import com.shruti.wanderstow.packing.data.PackingListItemRepository
 import com.shruti.wanderstow.places.data.SavedPlaceRepository
+import com.shruti.wanderstow.trips.cover.TripCoverRepository
 import com.shruti.wanderstow.trips.data.TripRepository
 import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
 import com.shruti.wanderstow.ui.trips.forTrip
@@ -36,6 +37,7 @@ internal class TripOverviewViewModel @Inject constructor(
     weatherRepository: WeatherRepository,
     placesPackRepository: PlacesPackRepository,
     private val preparationCoordinator: TripPreparationCoordinator,
+    private val covers: TripCoverRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val tripId = savedStateHandle.get<String>(TRIP_ID_ARGUMENT)?.let { argument ->
@@ -84,6 +86,8 @@ internal class TripOverviewViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
         initialValue = if (tripId == null) TripOverviewUiState.Unavailable else TripOverviewUiState.Loading,
     )
+
+    suspend fun loadCover(destination: String) = covers.load(destination)
 
     fun prepareTrip() {
         val content = uiState.value as? TripOverviewUiState.Content ?: return

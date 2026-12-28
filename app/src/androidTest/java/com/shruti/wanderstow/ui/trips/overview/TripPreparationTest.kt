@@ -27,6 +27,7 @@ import com.shruti.wanderstow.places.data.SavedPlaceRepositoryImpl
 import com.shruti.wanderstow.places.search.PlaceSearch
 import com.shruti.wanderstow.places.search.PlaceSearchResult
 import com.shruti.wanderstow.trips.Trip
+import com.shruti.wanderstow.trips.cover.TripCoverRepository
 import com.shruti.wanderstow.trips.data.TripRepositoryImpl
 import com.shruti.wanderstow.ui.trips.Readiness
 import com.shruti.wanderstow.ui.trips.MapCoverage
@@ -119,6 +120,7 @@ class TripPreparationTest {
                         weather,
                         placesPacks,
                         TripPreparationCoordinator(weather, placesPacks, checkpoints, map),
+                        EmptyTripCoverRepository,
                         SavedStateHandle(mapOf(TRIP_ID_ARGUMENT to trip.id.toString())),
                     )
                 }
@@ -221,6 +223,7 @@ class TripPreparationTest {
                             PackingListItemRepositoryImpl(reopened.packingListItemDao()),
                             SavedPlaceRepositoryImpl(reopened.savedPlaceDao()), weather,
                             placesPacks, TripPreparationCoordinator(weather, placesPacks, checkpoints, map),
+                            EmptyTripCoverRepository,
                             SavedStateHandle(mapOf(TRIP_ID_ARGUMENT to id)),
                         )
                     }
@@ -259,4 +262,9 @@ class TripPreparationTest {
             context.deleteDatabase(databaseName)
         }
     }
+}
+
+
+internal object EmptyTripCoverRepository : TripCoverRepository {
+    override suspend fun load(destination: String) = null
 }
