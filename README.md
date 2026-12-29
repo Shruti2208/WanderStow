@@ -30,7 +30,7 @@ Under **Settings → Local backup**, choose **Create backup** and save the ZIP t
 
 **Milestone 12 · Release and documentation in progress.** The first Android CI run passed the debug build, JVM tests, and Android lint. The release APK, signed with a temporary test key, installed and cold-launched on the Android 16 emulator (API 36). See the [CI run](https://github.com/Shruti2208/WanderStow/actions/runs/52539367799) and [release verification](PROJECT_PLAN.md#milestone-12--release-and-documentation).
 
-See the fictional Grasmere trip in the [showcase and screenshots](docs/index.html#demo) or download the [silent Android demo](docs/media/wanderstow-demo.mp4).
+Follow the fictional Grasmere trip from creation through offline use in the [screenshot walkthrough](docs/index.html#walkthrough) or download the [captioned demo preview](docs/media/wanderstow-demo.mp4).
 
 ## Run locally
 

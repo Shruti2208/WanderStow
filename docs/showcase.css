@@ -57,23 +57,23 @@ figcaption { margin-top: 0.65rem; color: var(--muted); font-size: 0.9rem; }
   gap: 1.5rem clamp(1.5rem, 5vw, 4rem);
 }
 .demo video { display: block; width: 100%; height: auto; background: var(--pine); border: 1px solid var(--line); }
-.demo ol { margin-block: 1rem; padding-inline-start: 1.35rem; }
-.screenshots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.5rem, 3vw, 2rem); margin-block: 2rem; }
+.demo a[download] { display: inline-block; margin-top: 1rem; }
+.credits { margin-top: 1rem; color: var(--muted); font-size: 0.875rem; }
+#walkthrough { margin-bottom: 3rem; }
+#walkthrough h3 { margin: 2rem 0 0.75rem; color: var(--pine); font: 700 1.4rem var(--heading); }
+.screenshots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.75rem, 3vw, 2rem); max-width: 54rem; }
 .screenshots a { display: block; }
-#concept { margin-bottom: 2rem; }
+.screenshots .wide-shot { grid-column: span 2; }
+#demo, #concept { margin-bottom: 3rem; }
 
-.features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; margin-block: 2rem 3rem; }
-.features > div { padding-top: 0.9rem; border-top: 1px solid var(--line); }
-dt { margin-bottom: 0.3rem; color: var(--pine); font-weight: 700; }
 footer { border-top: 1px solid var(--line); padding-block: 1.3rem; }
 
 @media (max-width: 48rem) {
   .hero { grid-template-columns: 1fr; }
-  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 28rem) {
   .demo { grid-template-columns: 1fr; }
   .demo video { max-width: 14rem; }
-  .features { grid-template-columns: 1fr; gap: 1rem; }
+  .screenshots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

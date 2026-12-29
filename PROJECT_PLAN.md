@@ -4,7 +4,7 @@
 
 A traveller can plan a Lake District trip, download a permitted map region, places and a forecast before departure, then reopen the trip in airplane mode. They can read the itinerary and packing list, explore the saved map and places, record a walk, and add a journal entry while offline.
 
-The release demo starts with a prepared trip and a cold launch in airplane mode. It ends with a saved route and journal entry that are still available after relaunch. The workflow uses local storage and needs no account.
+The release demo starts from a fresh launch and creates a fictional Grasmere trip. It covers trip planning, downloading a trip pack, reopening it in airplane mode, recording a simulated walk, and saving a photo journal entry. The workflow uses local storage and needs no account.
 
 ## Milestone 1 · Project foundation
 
@@ -140,5 +140,5 @@ The first optimized APK crashed during startup. Disabling R8 class repackaging p
 
 - [x] Set up Android CI for pull requests and pushes to `main`. The first run passed the debug build, JVM tests, and Android lint. See the [workflow](.github/workflows/android-ci.yml) and [passing run](https://github.com/Shruti2208/WanderStow/actions/runs/52539367799).
 - [x] Verify a signed release build. `assembleRelease` and release lint passed. The APK was signed with a temporary test key, and APK alignment and v2/v3 signature verification passed. It installed on the Android 16 emulator (API 36), cold-launched, and stayed in the foreground.
-- [x] Prepare the [project showcase](docs/index.html#demo), release screenshots, and captioned demo using a fictional Grasmere trip on the Android 16 emulator.
+- [x] Prepare the [project showcase and screenshot walkthrough](docs/index.html#walkthrough) and captioned demo preview using a fictional Grasmere trip on the Android 16 emulator.
 - [ ] Publish the project documentation, screenshots, and demonstration video.
