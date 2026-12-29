@@ -12,6 +12,7 @@
   <header class="site-header frame">
     <a class="brand" href="./">WanderStow</a>
     <nav aria-label="Site">
+      <a href="#demo">Demo</a>
       <a href="#concept">Design</a>
       <a href="https://github.com/Shruti2208/WanderStow">GitHub</a>
     </nav>
@@ -20,13 +21,53 @@
     <section class="hero" aria-labelledby="title">
       <div>
         <h1 id="title">Pack light.<br>Wander far.</h1>
-        <p>WanderStow is an offline-first Android companion in development for camping and road trips.</p>
+        <p>WanderStow is an offline-first Android companion for camping and road trips. Plan the days ahead, prepare for limited signal, and keep a record of the trip.</p>
       </div>
       <aside class="status" aria-labelledby="status-title">
-        <h2 id="status-title">Project foundation</h2>
-        <p>The Kotlin and Jetpack Compose starter app builds and launches. The screens below show the planned experience.</p>
-        <a href="https://github.com/Shruti2208/WanderStow#run-locally">Run the starter app</a>
+        <h2 id="status-title">Release verification</h2>
+        <p>The debug build, JVM tests, and Android lint passed in GitHub Actions. A release APK signed with a temporary test key installed and cold-launched on Android 16.</p>
+        <a href="https://github.com/Shruti2208/WanderStow#run-locally">Run the app locally</a>
       </aside>
+    </section>
+
+    <section id="demo" aria-labelledby="demo-title">
+      <div class="section-heading"><h2 id="demo-title">A weekend in Grasmere</h2></div>
+      <div class="demo">
+        <video controls playsinline preload="metadata" width="720" height="1600" aria-label="WanderStow demo on Android 16"
+          poster="screenshots/trips.png">
+          <source src="media/wanderstow-demo.mp4" type="video/mp4">
+          <track kind="captions" src="media/wanderstow-demo.en.vtt" srclang="en" label="English">
+        </video>
+        <div>
+          <p>This silent walkthrough uses a fictional trip on the Android 16 emulator in airplane mode.</p>
+          <ol>
+            <li>Open the Lake District weekend trip and review its three-day itinerary.</li>
+            <li>Open the packing list and check off the rain jacket.</li>
+            <li>Open the trip journal and read the saved note from Easedale Tarn.</li>
+          </ol>
+          <a href="media/wanderstow-demo.mp4" download>Download the demo (MP4)</a>
+        </div>
+      </div>
+      <div class="screenshots">
+        <figure>
+          <a href="screenshots/trips.png"><img src="screenshots/trips.png" width="1080" height="2400" loading="lazy" alt="Trips showing the Lake District weekend, its three itinerary entries, and offline preparation status."></a>
+          <figcaption>Trips</figcaption>
+        </figure>
+        <figure>
+          <a href="screenshots/packing-list.png"><img src="screenshots/packing-list.png" width="1080" height="2400" loading="lazy" alt="Packing list with three of four items packed, including the rain jacket."></a>
+          <figcaption>Packing list</figcaption>
+        </figure>
+        <figure>
+          <a href="screenshots/trip-journal.png"><img src="screenshots/trip-journal.png" width="1080" height="2400" loading="lazy" alt="Trip journal with notes tagged Easedale Tarn and Grasmere."></a>
+          <figcaption>Trip journal</figcaption>
+        </figure>
+      </div>
+      <dl class="features">
+        <div><dt>Plan a trip</dt><dd>Organise stays, daily itineraries, and packing lists before departure.</dd></div>
+        <div><dt>Prepare for offline</dt><dd>Download a map region, saved places, and a forecast. See what’s available and how recently it was updated.</dd></div>
+        <div><dt>Explore saved places</dt><dd>Find campsites, parking, and facilities on the map and save them to your trip.</dd></div>
+        <div><dt>Record and remember</dt><dd>Record a route in Field mode and keep notes and photos in a trip journal.</dd></div>
+      </dl>
     </section>
 
     <section id="concept" aria-labelledby="concept-title">
@@ -35,15 +76,9 @@
         <a href="screenshots/wanderstow-concept.jpg">View full-size mockup</a>
       </div>
       <figure>
-        <img src="screenshots/wanderstow-concept.jpg" width="1672" height="941" alt="Four WanderStow concept screens showing the Trips home, Lake District trip pack, Explore map with a campsite, and Field mode with a recorded route.">
+        <img src="screenshots/wanderstow-concept.jpg" width="1672" height="941" loading="lazy" alt="Four WanderStow concept screens showing the Trips home, Lake District trip pack, Explore map with a campsite, and Field mode with a recorded route.">
         <figcaption>Lake District concept mockup for Trips, offline packs, Explore, and Field mode.</figcaption>
       </figure>
-      <dl class="features">
-        <div><dt>Plan a trip</dt><dd>Organise stays, daily itineraries, and packing lists before departure.</dd></div>
-        <div><dt>Prepare for offline</dt><dd>Download a map region, saved places, and a forecast. See what’s available and how recently it was updated.</dd></div>
-        <div><dt>Explore saved places</dt><dd>Find campsites, parking, and facilities on the map and save them to your trip.</dd></div>
-        <div><dt>Record and remember</dt><dd>Record a route in Field mode and keep notes and photos in a trip journal.</dd></div>
-      </dl>
     </section>
   </main>
   <footer class="frame"><a href="https://github.com/Shruti2208/WanderStow">WanderStow on GitHub</a></footer>

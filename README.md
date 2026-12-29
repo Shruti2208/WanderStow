@@ -30,6 +30,8 @@ Under **Settings → Local backup**, choose **Create backup** and save the ZIP t
 
 **Milestone 12 · Release and documentation in progress.** The first Android CI run passed the debug build, JVM tests, and Android lint. The release APK, signed with a temporary test key, installed and cold-launched on the Android 16 emulator (API 36). See the [CI run](https://github.com/Shruti2208/WanderStow/actions/runs/52539367799) and [release verification](PROJECT_PLAN.md#milestone-12--release-and-documentation).
 
+See the fictional Grasmere trip in the [showcase and screenshots](docs/index.html#demo) or download the [silent Android demo](docs/media/wanderstow-demo.mp4).
+
 ## Run locally
 
 1. Clone the repository and open its root folder in Android Studio Rabbit 3 or a compatible newer version.
@@ -53,4 +55,4 @@ From the repository root, run the debug build, local unit tests, and Android lin
 
 The [first architecture decision record](docs/adr/0001-sdk-and-single-module.md) explains the SDK baseline and why the project starts with one Gradle module.
 
-See [AGENTS.md](AGENTS.md) for the working agreement and links to the Android architecture, state management, Compose, and testing guides. The [showcase](docs/index.html) presents the planned experience and the Lake District design mockup.
+See [AGENTS.md](AGENTS.md) for the working agreement and links to the Android architecture, state management, Compose, and testing guides.
