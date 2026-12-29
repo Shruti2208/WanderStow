@@ -26,6 +26,8 @@ Under **Settings → Appearance**, choose **System**, **Light**, or **Dark**. Wa
 
 Under **Settings → Local backup**, choose **Create backup** and save the ZIP to Downloads or another local folder. On a new installation, choose **Restore from backup**, select the ZIP, and confirm. Restore replaces the trips, journeys, and journal on that installation and works in airplane mode when the file is stored locally. The ZIP includes journal photos and cached forecasts and places. Offline maps, cover images, appearance settings, and reminders are outside the archive.
 
+**Milestone 11 · Production readiness complete on the Android 16 emulator.** The app packages a Baseline Profile, and the offline cold launch and backup restore walkthroughs passed. See the [benchmark results](docs/performance-emulator-results.md) and [device verification](PROJECT_PLAN.md#device-verification).
+
 ## Run locally
 
 1. Clone the repository and open its root folder in Android Studio Rabbit 3 or a compatible newer version.

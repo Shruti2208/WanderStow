@@ -26,12 +26,27 @@ android {
 
     buildTypes {
         release {
+            proguardFiles("proguard-rules.pro")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
+        create("benchmark") {
+            initWith(getByName("release"))
+            // Keep benchmark fixture data separate from the regular installation.
+            applicationIdSuffix = ".benchmark"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
+        create("profileGeneration") {
+            // Reuse the benchmark fixture and collect rules with original class names.
+            initWith(getByName("benchmark"))
+            optimization.enable = false
+            matchingFallbacks += "release"
+        }
     }
+    sourceSets.getByName("profileGeneration").manifest.srcFile("src/benchmark/AndroidManifest.xml")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

@@ -106,8 +106,36 @@ On the Android 16 emulator, with airplane mode enabled, Wi-Fi off, and no active
 
 The debug app and test APK builds passed. All 15 focused emulator tests passed without an active network. They covered Room migrations through schema 13, including existing text notes, plus attachment persistence and cleanup, trip isolation, and journal navigation.
 
+## Milestone 10 · Advanced Android
+
+Scope includes widgets, reminders and deep links, adaptive layouts, accessibility checks, and backup and restore. See the [README](README.md#project-status) for current features. Milestone 10 remains in progress.
+
+## Milestone 11 · Production readiness
+
+- [x] Define the first performance scenarios and prioritize integration checks.
+- [x] Prepare the profileable build and [performance baseline procedure](docs/performance-baseline.md).
+- [x] Prepare the Baseline Profile generator for launch and trip journal navigation.
+- [x] Review integration coverage for offline cold launch and local backup restore.
+- [x] Prepare the [device checklist](docs/offline-device-checklist.md) for both walkthroughs.
+- [x] Evaluate crash reporting and feature flags against offline behavior, data collection, and maintenance cost.
+- [x] Run the offline local regression after the benchmark and Baseline Profile changes. Debug and benchmark APK builds passed, both profile-generation APKs were up to date, all 34 JVM tests passed, and debug lint passed. The fixture ZIP integrity check and `git diff --check` also passed.
+
+The coverage review found separate checks for journal activity relaunch, journal photo persistence, and pack preparation after Room reopens. Earlier milestones recorded offline cold launches for individual features. `LocalBackupTest` covers restoring packing data and a journal photo, preserving existing data when a ZIP is incomplete, and replacing it on a successful restore.
+
+- **Crash reporting.** Defer a reporting SDK until external testing needs diagnostics the team cannot reproduce locally. Automatic reports would help triage those crashes but add a dependency, upload handling, and a data review. If adopted, keep startup independent of reporting, bound the offline queue, and verify that reports exclude trip names, coordinates, journal content, and file paths.
+- **Feature flags.** Defer flag infrastructure until a feature needs staged rollout or a kill switch. Use a build-time toggle for an internal experiment when needed. A remote rollout would add a service and require testing defaults, cached values, and stale values. Any future remote flag should ship with an offline default and resolve without delaying launch.
+
+### Device verification
+
+Follow the [device run order](docs/performance-baseline.md#device-run-order) for APK switches and fixture restores.
+
+- [x] Restore the benchmark fixture and measure offline cold startup, Active trips scrolling, and trip journal scrolling on the Android 16 emulator.
+- [x] Collect, package, and install the Baseline Profile. Repeat the three scenarios with matching compilation settings and record the [emulator results](docs/performance-emulator-results.md). Physical-device performance remains unmeasured.
+- [x] Force-stop and cold-launch with airplane mode on and Wi-Fi off. Reopen a prepared trip and verify its itinerary, saved map, cached forecast and places, and journal photo.
+- [x] Export a local ZIP through Settings and the system file picker. Restore it into a disposable installation offline, relaunch, and verify the restored trip, itinerary, cached forecast and places, and journal photo.
+
+The first optimized APK crashed during startup. Disabling R8 class repackaging preserved Kotlin package access and fixed the launch. The rebuilt benchmark APK, JVM tests, debug lint, and the Baseline Profile generator test passed.
+
 ## Later milestones
 
-- **10 · Advanced Android** — Add widgets, reminders and deep links, adaptive layouts, accessibility checks, and backup and restore.
-- **11 · Production readiness** — Measure startup and scrolling, add Baseline Profiles and integration coverage, and evaluate crash reporting and feature flags.
 - **12 · Release and documentation** — Set up CI, verify a signed release build, and publish the project documentation, screenshots, and demonstration video.

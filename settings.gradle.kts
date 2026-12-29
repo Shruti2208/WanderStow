@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "WanderStow"
 include(":app")
+include(":baselineprofile")
