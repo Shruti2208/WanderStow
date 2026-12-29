@@ -28,6 +28,8 @@ Under **Settings → Local backup**, choose **Create backup** and save the ZIP t
 
 **Milestone 11 · Production readiness complete on the Android 16 emulator.** The app packages a Baseline Profile, and the offline cold launch and backup restore walkthroughs passed. See the [benchmark results](docs/performance-emulator-results.md) and [device verification](PROJECT_PLAN.md#device-verification).
 
+**Milestone 12 · Release and documentation in progress.** The first Android CI run passed the debug build, JVM tests, and Android lint. The release APK, signed with a temporary test key, installed and cold-launched on the Android 16 emulator (API 36). See the [CI run](https://github.com/Shruti2208/WanderStow/actions/runs/52539367799) and [release verification](PROJECT_PLAN.md#milestone-12--release-and-documentation).
+
 ## Run locally
 
 1. Clone the repository and open its root folder in Android Studio Rabbit 3 or a compatible newer version.

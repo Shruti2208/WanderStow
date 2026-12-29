@@ -136,6 +136,8 @@ Follow the [device run order](docs/performance-baseline.md#device-run-order) for
 
 The first optimized APK crashed during startup. Disabling R8 class repackaging preserved Kotlin package access and fixed the launch. The rebuilt benchmark APK, JVM tests, debug lint, and the Baseline Profile generator test passed.
 
-## Later milestones
+## Milestone 12 · Release and documentation
 
-- **12 · Release and documentation** — Set up CI, verify a signed release build, and publish the project documentation, screenshots, and demonstration video.
+- [x] Set up Android CI for pull requests and pushes to `main`. The first run passed the debug build, JVM tests, and Android lint. See the [workflow](.github/workflows/android-ci.yml) and [passing run](https://github.com/Shruti2208/WanderStow/actions/runs/52539367799).
+- [x] Verify a signed release build. `assembleRelease` and release lint passed. The APK was signed with a temporary test key, and APK alignment and v2/v3 signature verification passed. It installed on the Android 16 emulator (API 36), cold-launched, and stayed in the foreground.
+- [ ] Publish the project documentation, screenshots, and demonstration video.
