@@ -108,7 +108,7 @@ The debug app and test APK builds passed. All 15 focused emulator tests passed w
 
 ## Milestone 10 · Advanced Android
 
-Scope includes widgets, reminders and deep links, adaptive layouts, accessibility checks, and backup and restore. See the [README](README.md#project-status) for current features. Milestone 10 remains in progress.
+Scope includes widgets, reminders and deep links, adaptive layouts, accessibility checks, and backup and restore. See the [README](README.md#manage-trips-routes-and-backups) for current features. Milestone 10 remains in progress.
 
 ## Milestone 11 · Production readiness
 
