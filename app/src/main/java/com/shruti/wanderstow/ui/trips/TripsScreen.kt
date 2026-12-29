@@ -20,8 +20,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,10 +31,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.maps.OfflineMapStatus
-import com.shruti.wanderstow.trips.Trip
-import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.components.PrimaryActionButton
 import com.shruti.wanderstow.ui.explore.offline.OfflineMapViewModel
@@ -44,9 +39,8 @@ import com.shruti.wanderstow.ui.trips.list.ActiveTripCard
 import com.shruti.wanderstow.ui.trips.list.ArchivedTripCard
 import com.shruti.wanderstow.ui.trips.list.NextTripTimeline
 import com.shruti.wanderstow.ui.trips.list.SampleTripSummary
-import com.shruti.wanderstow.ui.trips.readiness.TripOfflineReadinessUiState
+import com.shruti.wanderstow.ui.trips.list.TripCardStateHolder
 import java.util.UUID
-import kotlinx.coroutines.flow.Flow
 
 @Composable
 internal fun TripsRoute(
@@ -63,10 +57,8 @@ internal fun TripsRoute(
     LaunchedEffect(mapViewModel, hasActiveTrips) { if (hasActiveTrips) mapViewModel.load() }
     TripsScreen(
         state, onCreateTrip, onEditTrip, onOpenOverview,
-        loadCover = viewModel::loadCover,
         mapStatus = mapStatus,
-        observeReadiness = viewModel::observeReadiness,
-        observeItinerary = viewModel::observeItinerary,
+        cards = viewModel.cards,
     )
 }
 
@@ -76,10 +68,8 @@ internal fun TripsScreen(
     onCreateTrip: () -> Unit,
     onEditTrip: (UUID) -> Unit,
     onOpenOverview: (UUID) -> Unit,
-    loadCover: suspend (String) -> TripCover?,
     mapStatus: OfflineMapStatus,
-    observeReadiness: (Trip) -> Flow<TripOfflineReadinessUiState>,
-    observeItinerary: (UUID) -> Flow<Result<List<ItineraryItem>>>,
+    cards: TripCardStateHolder,
 ) {
     var showArchived by rememberSaveable { mutableStateOf(false) }
 
@@ -102,8 +92,7 @@ internal fun TripsScreen(
                 TripsUiState.Unavailable -> TripStatus(R.string.trips_unavailable)
                 is TripsUiState.Content -> {
                     TripLists(
-                        current, showArchived, onEditTrip, onOpenOverview, loadCover, mapStatus,
-                        observeReadiness, observeItinerary,
+                        current, showArchived, onEditTrip, onOpenOverview, mapStatus, cards,
                     )
                 }
             }
@@ -148,10 +137,8 @@ private fun TripLists(
     showArchived: Boolean,
     onEditTrip: (UUID) -> Unit,
     onOpenOverview: (UUID) -> Unit,
-    loadCover: suspend (String) -> TripCover?,
     mapStatus: OfflineMapStatus,
-    observeReadiness: (Trip) -> Flow<TripOfflineReadinessUiState>,
-    observeItinerary: (UUID) -> Flow<Result<List<ItineraryItem>>>,
+    cards: TripCardStateHolder,
 ) {
     val activeScroll = rememberLazyListState()
     val archivedScroll = rememberLazyListState()
@@ -177,31 +164,17 @@ private fun TripLists(
                 if (showArchived) {
                     ArchivedTripCard(trip)
                 } else {
-                    key(trip.destination) {
-                        val cover by produceState<TripCover?>(initialValue = null, key1 = trip.destination) {
-                            value = loadCover(trip.destination)
-                        }
-                        val readiness by key(trip) {
-                            remember(trip, observeReadiness) { observeReadiness(trip) }
-                                .collectAsStateWithLifecycle(initialValue = null)
-                        }
-                        val timeline: (@Composable () -> Unit)? = if (trip.id == nextTrip?.id) {
-                            {
-                                val itinerary by remember(trip.id, observeItinerary) { observeItinerary(trip.id) }
-                                    .collectAsStateWithLifecycle(initialValue = null)
-                                NextTripTimeline(itinerary)
-                            }
-                        } else null
-                        ActiveTripCard(
-                            trip = trip,
-                            cover = cover,
-                            readiness = readiness,
-                            mapStatus = mapStatus,
-                            onEdit = { onEditTrip(trip.id) },
-                            onOverview = { onOpenOverview(trip.id) },
-                            timeline = timeline,
-                        )
-                    }
+                    val showTimeline = trip.id == nextTrip?.id
+                    val card = cards.stateFor(trip, showTimeline)
+                    ActiveTripCard(
+                        trip = trip,
+                        cover = card.cover,
+                        readiness = card.readiness,
+                        mapStatus = mapStatus,
+                        onEdit = { onEditTrip(trip.id) },
+                        onOverview = { onOpenOverview(trip.id) },
+                        timeline = if (showTimeline) { { NextTripTimeline(card.itinerary) } } else null,
+                    )
                 }
             }
         }

@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 @HiltViewModel
@@ -49,7 +48,7 @@ internal class TripOverviewViewModel @Inject constructor(
         flowOf(TripOverviewUiState.Unavailable)
     } else {
         combine(
-            trips.activeTrips.map { activeTrips -> activeTrips.firstOrNull { it.id == tripId } },
+            trips.observeActiveTrip(tripId),
             itinerary.observeItemsForTrip(tripId),
             packing.observeItemsForTrip(tripId),
             places.observePlacesForTrip(tripId),

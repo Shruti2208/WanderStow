@@ -8,11 +8,13 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -23,6 +25,7 @@ import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.trips.cover.TripCoverCredit
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
+import com.shruti.wanderstow.ui.trips.list.TripCardStateHolder
 import com.shruti.wanderstow.ui.trips.readiness.MapCoverage
 import com.shruti.wanderstow.ui.trips.readiness.Readiness
 import com.shruti.wanderstow.ui.trips.readiness.TripOfflineReadinessUiState
@@ -31,6 +34,8 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,14 +64,16 @@ class TripsScreenTest {
                     onCreateTrip = {},
                     onEditTrip = { editedTrip = it },
                     onOpenOverview = { openedTrip = it },
-                    loadCover = { null },
                     mapStatus = OfflineMapStatus.Ready,
-                    observeItinerary = { flowOf(Result.success(emptyList())) },
-                    observeReadiness = {
-                        flowOf(TripOfflineReadinessUiState(
-                            Readiness.Ready, Readiness.Ready, MapCoverage.Outside, savedPlacesOutsideMap = 1,
-                        ))
-                    },
+                    cards = TripCardStateHolder(
+                        loadCover = { null },
+                        observeItinerary = { flowOf(Result.success(emptyList())) },
+                        observeReadiness = {
+                            flowOf(TripOfflineReadinessUiState(
+                                Readiness.Ready, Readiness.Ready, MapCoverage.Outside, savedPlacesOutsideMap = 1,
+                            ))
+                        },
+                    ),
                 )
             }
         }
@@ -122,13 +129,15 @@ class TripsScreenTest {
                     onCreateTrip = {},
                     onEditTrip = {},
                     onOpenOverview = { openedTrip = it },
-                    loadCover = { null },
                     mapStatus = OfflineMapStatus.Ready,
-                    observeReadiness = { flowOf(TripOfflineReadinessUiState()) },
-                    observeItinerary = { id ->
-                        assertEquals(trip.id, id)
-                        flowOf(Result.success(listOf(plan)))
-                    },
+                    cards = TripCardStateHolder(
+                        loadCover = { null },
+                        observeReadiness = { flowOf(TripOfflineReadinessUiState()) },
+                        observeItinerary = { id ->
+                            assertEquals(trip.id, id)
+                            flowOf(Result.success(listOf(plan)))
+                        },
+                    ),
                 )
             }
         }
@@ -170,13 +179,15 @@ class TripsScreenTest {
                         onCreateTrip = {},
                         onEditTrip = {},
                         onOpenOverview = {},
-                        loadCover = { destination ->
-                            assertEquals(trip.destination, destination)
-                            cover
-                        },
                         mapStatus = OfflineMapStatus.NotSaved,
-                        observeItinerary = { flowOf(Result.success(emptyList())) },
-                        observeReadiness = { flowOf(TripOfflineReadinessUiState()) },
+                        cards = TripCardStateHolder(
+                            loadCover = { destination ->
+                                assertEquals(trip.destination, destination)
+                                cover
+                            },
+                            observeItinerary = { flowOf(Result.success(emptyList())) },
+                            observeReadiness = { flowOf(TripOfflineReadinessUiState()) },
+                        ),
                     )
                 }
             }
@@ -197,5 +208,31 @@ class TripsScreenTest {
         compose.onNodeWithText(cover.credit.licence).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.trips_photo_source)).performClick()
         compose.runOnIdle { assertEquals(cover.credit.sourceUrl, openedUrl) }
+    }
+
+    @Test
+    fun distantCardStartsLoadingWhenScrolledIntoView() {
+        val date = LocalDate.of(2027, 7, 17)
+        val trips = List(20) { index ->
+            Trip(UUID.randomUUID(), "Trip $index", "Destination $index", date, date)
+        }
+        val loadedCovers = mutableSetOf<String>()
+        val cards = TripCardStateHolder(
+            loadCover = { destination ->
+                loadedCovers += destination
+                null
+            },
+            observeReadiness = { flowOf(TripOfflineReadinessUiState()) },
+            observeItinerary = { error("Trips without a timeline should not load itinerary") },
+        )
+        compose.setContent {
+            WanderStowTheme {
+                TripsScreen(TripsUiState.Content(trips, emptyList()), {}, {}, {}, OfflineMapStatus.NotSaved, cards)
+            }
+        }
+
+        compose.runOnIdle { assertFalse(trips.last().destination in loadedCovers) }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(trips.lastIndex)
+        compose.runOnIdle { assertTrue(trips.last().destination in loadedCovers) }
     }
 }

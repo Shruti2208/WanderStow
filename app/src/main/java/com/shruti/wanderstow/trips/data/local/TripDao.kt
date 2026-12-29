@@ -23,6 +23,9 @@ internal interface TripDao {
     @Query("SELECT * FROM trips WHERE id = :id")
     suspend fun findById(id: String): TripEntity?
 
+    @Query("SELECT * FROM trips WHERE id = :id AND archived_at_epoch_second IS NULL")
+    fun observeActiveTrip(id: String): Flow<TripEntity?>
+
     @Query(
         """
         UPDATE trips

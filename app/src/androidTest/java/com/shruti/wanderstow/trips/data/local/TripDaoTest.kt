@@ -11,9 +11,12 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -85,6 +88,27 @@ class TripDaoTest {
         dao.insert(archived.toEntity())
 
         assertEquals(listOf(active) to listOf(archived), withTimeout(5_000) { observed.await() })
+    }
+
+    @Test
+    fun selectedTripFlowEmitsEditsAndBecomesNullWhenArchived() = runBlocking {
+        val repository = TripRepositoryImpl(dao)
+        val selected = trip(id = 1, startDay = 17)
+        val other = trip(id = 2, startDay = 19)
+        repository.createTrip(selected)
+        repository.createTrip(other)
+        val observed = Channel<Trip?>(Channel.UNLIMITED)
+
+        withTimeout(5_000) {
+            launch { repository.observeActiveTrip(selected.id).take(3).collect { observed.send(it) } }
+            assertEquals(selected, observed.receive())
+            repository.updateActiveTrip(other.copy(name = "Other trip edit"))
+            val edited = selected.copy(name = "Selected trip edit")
+            repository.updateActiveTrip(edited)
+            assertEquals(edited, observed.receive())
+            repository.archiveTrip(selected.id, Instant.parse("2027-07-20T12:00:00Z"))
+            assertEquals(null, observed.receive())
+        }
     }
 
     private fun trip(id: Long, startDay: Int) = Trip(

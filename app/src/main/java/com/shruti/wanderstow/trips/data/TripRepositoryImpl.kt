@@ -9,6 +9,7 @@ import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 internal class TripRepositoryImpl @Inject constructor(private val tripDao: TripDao) : TripRepository {
@@ -24,6 +25,11 @@ internal class TripRepositoryImpl @Inject constructor(private val tripDao: TripD
         val (active, archived) = rows.partition { it.archivedAtEpochSecond == null }
         TripLists(active.map(TripEntity::toTrip), archived.map(TripEntity::toTrip))
     }
+
+    // Room re-runs this query on table changes. Emit only changes to the selected trip.
+    override fun observeActiveTrip(id: UUID): Flow<Trip?> = tripDao.observeActiveTrip(id.toString())
+        .map { it?.toTrip() }
+        .distinctUntilChanged()
 
     override suspend fun archiveTrip(id: UUID, archivedAt: Instant): Boolean =
         tripDao.archiveActiveTrip(id.toString(), archivedAt.epochSecond, archivedAt.nano) == 1

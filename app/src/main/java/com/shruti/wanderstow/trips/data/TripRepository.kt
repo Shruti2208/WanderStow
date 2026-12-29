@@ -12,6 +12,7 @@ internal interface TripRepository {
     val archivedTrips: Flow<List<Trip>>
     val tripLists: Flow<TripLists>
 
+    fun observeActiveTrip(id: UUID): Flow<Trip?>
     suspend fun createTrip(trip: Trip)
     suspend fun getActiveTrip(id: UUID): Trip?
     suspend fun updateActiveTrip(trip: Trip): Boolean
