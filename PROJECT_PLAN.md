@@ -140,5 +140,5 @@ The first optimized APK crashed during startup. Disabling R8 class repackaging p
 
 - [x] Set up Android CI for pull requests and pushes to `main`. The first run passed the debug build, JVM tests, and Android lint. See the [workflow](.github/workflows/android-ci.yml) and [passing run](https://github.com/Shruti2208/WanderStow/actions/runs/52539367799).
 - [x] Verify a signed release build. `assembleRelease` and release lint passed. The APK was signed with a temporary test key, and APK alignment and v2/v3 signature verification passed. It installed on the Android 16 emulator (API 36), cold-launched, and stayed in the foreground.
-- [x] Prepare the [project showcase and screenshot walkthrough](docs/index.html#walkthrough) and captioned demo preview using a fictional Grasmere trip on the Android 16 emulator.
+- [x] Prepare the [project showcase and screenshot walkthrough](docs/index.html#walkthrough) and [full captioned demo](docs/index.html#demo) using a fictional Grasmere trip on the Android 16 emulator.
 - [ ] Publish the project documentation, screenshots, and demonstration video.
