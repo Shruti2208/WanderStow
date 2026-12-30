@@ -63,7 +63,7 @@ figcaption { margin-top: 0.65rem; color: var(--muted); font-size: 0.9rem; }
 #walkthrough h3 { margin: 2rem 0 0.75rem; color: var(--pine); font: 700 1.4rem var(--heading); }
 .screenshots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.75rem, 3vw, 2rem); max-width: 54rem; }
 .screenshots a { display: block; }
-.screenshots .wide-shot { grid-column: span 2; }
+.screenshots .wide-shot { grid-column: 1 / -1; }
 #demo { margin-bottom: 3rem; }
 
 footer { border-top: 1px solid var(--line); padding-block: 1.3rem; }
