@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -110,7 +111,8 @@ class TripReminderNavigationTest {
                     compose.waitUntil(5_000) {
                         compose.onAllNodes(hasText(trip.name) and heading).fetchSemanticsNodes().size == 1
                     }
-                    compose.onNodeWithText(context.getString(R.string.trip_back_to_trips)).assertIsDisplayed()
+                    compose.onNodeWithContentDescription(context.getString(R.string.trip_back_to_trips))
+                        .assertIsDisplayed()
                     compose.onNode(hasText(trip.name) and heading).assertIsDisplayed()
                 }
             }

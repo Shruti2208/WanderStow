@@ -1,6 +1,9 @@
 package com.shruti.wanderstow.ui.places
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -9,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -62,11 +67,7 @@ class SavedPlacesNavigationTest {
             }
 
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.waitUntil(5_000) {
-                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
-                }
-                compose.onNodeWithText(trip.name).performScrollTo().performClick()
-                compose.onNodeWithText(section).performScrollTo().performClick()
+                openSavedPlaces(trip, section)
                 val placeRow = hasText(place.name) and
                     hasText(context.getString(R.string.saved_place_latitude, place.latitude)) and
                     hasText(context.getString(R.string.saved_place_longitude, place.longitude))
@@ -123,8 +124,7 @@ class SavedPlacesNavigationTest {
 
                 compose.onNodeWithContentDescription(backToTrips).performScrollTo().performClick()
 
-                compose.onNodeWithText(emptyTrip.name).performScrollTo().performClick()
-                compose.onNodeWithText(section).performScrollTo().performClick()
+                openSavedPlaces(emptyTrip, section)
                 val emptyMessage = context.getString(R.string.saved_places_empty)
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(emptyMessage).fetchSemanticsNodes().size == 1
@@ -167,5 +167,16 @@ class SavedPlacesNavigationTest {
                 database.close()
             }
         }
+    }
+
+    private fun openSavedPlaces(trip: Trip, section: String) {
+        val list = hasScrollToKeyAction()
+        compose.waitUntil(5_000) { compose.onAllNodes(list).fetchSemanticsNodes().size == 1 }
+        compose.onNode(list).performScrollToKey(trip.id.toString())
+        compose.onNode(hasClickAction() and hasText(trip.name))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        val savedPlaces = hasClickAction() and hasText(section)
+        compose.waitUntil(5_000) { compose.onAllNodes(savedPlaces).fetchSemanticsNodes().size == 1 }
+        compose.onNode(savedPlaces).performScrollTo().performClick()
     }
 }
