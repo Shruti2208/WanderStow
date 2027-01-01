@@ -10,6 +10,11 @@ name: Record app demo and publish Pages
       - 'app/src/main/java/com/shruti/wanderstow/trips/widget/**'
       - 'app/src/main/res/**'
   workflow_dispatch:
+    inputs:
+      publish_checked_in_demo:
+        description: Publish the verified recording already in docs instead of recording on the runner
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -29,15 +34,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-java@v6
+        if: ${{ !inputs.publish_checked_in_demo }}
         with:
           distribution: temurin
           java-version: '25'
           cache: gradle
       - name: Build the demo APK
+        if: ${{ !inputs.publish_checked_in_demo }}
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1"
           ./gradlew --no-daemon :app:assembleDebug
       - name: Install FFmpeg and enable emulator acceleration
+        if: ${{ !inputs.publish_checked_in_demo }}
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
@@ -45,6 +53,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Record and verify the walkthrough
+        if: ${{ !inputs.publish_checked_in_demo }}
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_SERIAL: emulator-5554
@@ -58,10 +67,16 @@ jobs:
           script: |
             adb install app/build/outputs/apk/debug/app-debug.apk
             python3 scripts/demo/record-full-demo.py --site "$RUNNER_TEMP/wanderstow-pages"
-      - name: Upload the recorded Pages site
+      - name: Verify the checked-in demo files
+        if: ${{ inputs.publish_checked_in_demo }}
+        run: |
+          test -s docs/index.html
+          test -s docs/media/wanderstow-demo.mp4
+          test -s docs/media/wanderstow-demo.en.vtt
+      - name: Upload the Pages site
         uses: actions/upload-pages-artifact@v4
         with:
-          path: ${{ runner.temp }}/wanderstow-pages
+          path: ${{ inputs.publish_checked_in_demo && 'docs' || format('{0}/wanderstow-pages', runner.temp) }}
 
   publish:
     needs: record
