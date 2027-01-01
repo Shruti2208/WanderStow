@@ -4,6 +4,7 @@ name: Record app demo and publish Pages
   push:
     branches: [main]
     paths:
+      - 'scripts/demo/**'
       - 'app/src/main/java/com/shruti/wanderstow/ui/**'
       - 'app/src/main/java/com/shruti/wanderstow/MainActivity.kt'
       - 'app/src/main/java/com/shruti/wanderstow/trips/widget/**'

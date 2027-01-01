@@ -104,10 +104,16 @@ def type_text(value):
 
 
 def fill(label, value):
-    click(label)
-    type_text(value)
-    key("BACK")
-    wait_for(value, contains=True)
+    for attempt in range(3):
+        click(label)
+        if attempt:
+            shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
+        type_text(value)
+        key("BACK")
+        nodes = screen()
+        if match(nodes, value, contains=True):
+            return
+    raise AssertionError(f"Could not enter {value!r} in {label!r}. Visible: {labels(nodes)}")
 
 
 def launch():
