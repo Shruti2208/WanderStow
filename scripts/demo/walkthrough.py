@@ -182,8 +182,12 @@ def planning():
     section("Set reminder")
     click("Save reminder")
     wait_for("Scheduled for", contains=True)
-    key("BACK")  # Return to Trips, then reopen at the top of the overview.
+
+
+def itinerary_and_packing():
+    launch()
     open_trip()
+    start = date.fromisoformat(shell("date", "+%F")) + timedelta(days=3)
     section("Itinerary")
     click("Add item")
     fill("Title", "Walk to Easedale Tarn")
