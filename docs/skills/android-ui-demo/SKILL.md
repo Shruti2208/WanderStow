@@ -1,11 +1,11 @@
 ---
 name: android-ui-demo
-description: Add UI regression coverage and refresh the captioned WanderStow GitHub Pages demo after user-visible Android UI changes.
+description: Add Android UI regression coverage and maintain the scripted WanderStow demo that GitHub Actions records and publishes to Pages.
 ---
 
 # Android UI changes and demo
 
-1. Add or extend a Compose UI test in `app/src/androidTest` for each changed user-visible behavior. Use the [Android testing guide](../android-testing/references/testing.md) to pick the smallest instrumentation target. Assert the observable result of the interaction and run the affected test classes on an emulator.
-2. Record the verified build on an emulator with fictional trip data. Use `bash docs/skills/android-ui-demo/scripts/record-demo.sh SERIAL OUTPUT.mp4` and press Enter to finish each take. The script also accepts a walkthrough command as separate arguments after the output path. It passes the selected serial to the command as `ANDROID_SERIAL`. Capture longer walkthroughs in multiple takes.
-3. Assemble the full walkthrough, retaining relevant chapters and replacing footage that shows superseded behavior. Review the edit for personal information and check playback and English cue timing. Update `docs/media/wanderstow-demo.mp4`, `docs/media/wanderstow-demo.en.vtt`, and the description and duration in `docs/index.html`. Refresh the poster if the title card changes. Preserve relevant media and map credits.
-4. When the user requests publishing, ship the reviewed showcase files through the repository's GitHub Pages source on `main` under `docs/`. Verify that the [live demo](https://shruti2208.github.io/WanderStow/#demo) serves the updated video and captions.
+1. Add or extend a Compose UI test in `app/src/androidTest` for each changed user-visible behavior. Use the [Android testing guide](../android-testing/references/testing.md) to pick the smallest instrumentation target. Assert the observable result and run the affected test classes on an emulator.
+2. If the change alters a screen or control used in the demo, update the matching chapter in [walkthrough.py](../../../scripts/demo/walkthrough.py) and its caption in [record-full-demo.py](../../../scripts/demo/record-full-demo.py). Use fictional trip data, the app's normal entry points, and assertions for visible outcomes.
+3. On a clean disposable Android 16 emulator with the debug APK installed, set `ANDROID_SERIAL` and run `python3 scripts/demo/record-full-demo.py --site /tmp/wanderstow-demo-site` from the repository root. This records every chapter and assembles the video, captions, and Pages artifact. For an individual manual take, use [record-demo.sh](scripts/record-demo.sh).
+4. Pushes to `main` that touch Android UI files trigger [the Pages workflow](../../../.github/workflows/pages-demo.yml). It publishes only if the entire walkthrough succeeds. Verify the [live demo](https://shruti2208.github.io/WanderStow/#demo) after deployment, or inspect the first failing chapter in the workflow log.

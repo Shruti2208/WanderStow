@@ -1,0 +1,78 @@
+name: Record app demo and publish Pages
+
+'on':
+  push:
+    branches: [main]
+    paths:
+      - 'app/src/main/java/com/shruti/wanderstow/ui/**'
+      - 'app/src/main/java/com/shruti/wanderstow/MainActivity.kt'
+      - 'app/src/main/java/com/shruti/wanderstow/trips/widget/**'
+      - 'app/src/main/res/**'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wanderstow-pages
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Build the demo APK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1"
+          ./gradlew --no-daemon :app:assembleDebug
+      - name: Install FFmpeg and enable emulator acceleration
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Record and verify the walkthrough
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_SERIAL: emulator-5554
+        with:
+          api-level: 36
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          disable-animations: true
+          script: |
+            adb install app/build/outputs/apk/debug/app-debug.apk
+            python3 scripts/demo/record-full-demo.py --site "$RUNNER_TEMP/wanderstow-pages"
+      - name: Upload the recorded Pages site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/wanderstow-pages
+
+  publish:
+    needs: record
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v4

@@ -39,6 +39,18 @@ From the repository root, run the debug build, JVM tests, and Android lint:
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
+## Automatic showcase demo
+
+A push to `main` that changes Android UI files runs the [Pages workflow](.github/workflows/pages-demo.yml). It builds WanderStow, drives the UI on a clean Android emulator, records a silent video, and publishes the video and English captions to GitHub Pages. A failing walkthrough leaves the last successful deployment live. The workflow uses GitHub Actions runner time and makes no AI calls. Showcase edits ship with the next UI-triggered deployment, or you can run the workflow manually from Actions.
+
+To preview a complete recording locally, install a debug APK on a clean, disposable Android 16 emulator, then run:
+
+```bash
+ANDROID_SERIAL=emulator-5554 python3 scripts/demo/record-full-demo.py --site /tmp/wanderstow-demo-site
+```
+
+The output directory must be new. Preview its `index.html` through a local web server.
+
 ## Contributor guidance
 
 See the [project plan](PROJECT_PLAN.md) for implementation history and verification results, [AGENTS.md](AGENTS.md) for contributor guidance, and the [SDK and module decision](docs/adr/0001-sdk-and-single-module.md) for the project’s technical baseline.
