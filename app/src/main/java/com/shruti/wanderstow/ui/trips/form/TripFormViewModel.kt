@@ -56,7 +56,12 @@ internal class TripFormViewModel @Inject constructor(
 
     fun setDestination(destination: String) = updateDraft { it.copy(destination = destination) }
 
-    fun setStartDate(date: LocalDate) = updateDraft { it.copy(startDate = date) }
+    fun setStartDate(date: LocalDate) = updateDraft { draft ->
+        draft.copy(
+            startDate = date,
+            endDate = draft.endDate?.takeIf { it.isAfter(date) },
+        )
+    }
 
     fun setEndDate(date: LocalDate) = updateDraft { it.copy(endDate = date) }
 
@@ -68,7 +73,8 @@ internal class TripFormViewModel @Inject constructor(
         val startDate = draft.startDate
         val endDate = draft.endDate
         if (draft.name.isBlank() || draft.destination.isBlank() ||
-            startDate == null || endDate == null || draft.datesOutOfOrder
+            startDate == null || endDate == null ||
+            draft.startDateIsTooEarly(LocalDate.now()) || draft.datesOutOfOrder
         ) {
             mutableState.value = draft.copy(showValidation = true)
             return

@@ -19,5 +19,10 @@ internal data class TripFormUiState(
         get() = status == TripFormStatus.Saving || status == TripFormStatus.Archiving
 
     val datesOutOfOrder: Boolean
-        get() = startDate != null && endDate?.isBefore(startDate) == true
+        get() = startDate != null && endDate != null && !endDate.isAfter(startDate)
+
+    fun earliestStartDate(today: LocalDate): LocalDate? = today.takeUnless { isEditing }
+
+    fun startDateIsTooEarly(today: LocalDate): Boolean =
+        earliestStartDate(today)?.let { startDate?.isBefore(it) } == true
 }

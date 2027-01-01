@@ -242,7 +242,8 @@
     <string name="create_trip_destination_required">Enter a destination.</string>
     <string name="create_trip_start_required">Choose a start date.</string>
     <string name="create_trip_end_required">Choose an end date.</string>
-    <string name="create_trip_date_order">The end date must be on or after the start date.</string>
+    <string name="create_trip_start_in_past">The start date must be today or later.</string>
+    <string name="create_trip_date_order">The end date must be after the start date.</string>
     <string name="create_trip_save">Save trip</string>
     <string name="create_trip_saving">Saving trip…</string>
     <string name="create_trip_save_failed">Could not save the trip. Try again.</string>

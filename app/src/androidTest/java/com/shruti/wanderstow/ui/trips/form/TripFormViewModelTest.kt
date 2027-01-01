@@ -30,6 +30,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -55,35 +56,48 @@ class TripFormViewModelTest {
     }
 
     @Test
-    fun missingFieldsAndReversedDatesDoNotSave() = runBlocking {
+    fun missingFieldsPastStartAndNonIncreasingDatesDoNotSave() = runBlocking {
         val viewModel = createViewModel(SavedStateHandle())
         withContext(Dispatchers.Main) { viewModel.save() }
         assertTrue(viewModel.uiState.value.showValidation)
         assertEquals(TripFormStatus.Editing, viewModel.uiState.value.status)
         assertTrue(repository.activeTrips.first().isEmpty())
 
+        val today = LocalDate.now()
         withContext(Dispatchers.Main) {
             viewModel.setName("Weekend walk")
             viewModel.setDestination("Grasmere")
-            viewModel.setStartDate(LocalDate.of(2027, 7, 18))
-            viewModel.setEndDate(LocalDate.of(2027, 7, 17))
+            viewModel.setStartDate(today.minusDays(1))
+            viewModel.setEndDate(today.plusDays(1))
             viewModel.save()
         }
-        assertTrue(viewModel.uiState.value.datesOutOfOrder)
         assertEquals(TripFormStatus.Editing, viewModel.uiState.value.status)
         assertTrue(repository.activeTrips.first().isEmpty())
+
+        val start = today.plusDays(2)
+        for (end in listOf(start.minusDays(1), start)) {
+            withContext(Dispatchers.Main) {
+                viewModel.setStartDate(start)
+                viewModel.setEndDate(end)
+                viewModel.save()
+            }
+            assertTrue(viewModel.uiState.value.datesOutOfOrder)
+            assertEquals(TripFormStatus.Editing, viewModel.uiState.value.status)
+            assertTrue(repository.activeTrips.first().isEmpty())
+        }
     }
 
     @Test
-    fun savesASingleDayTripAndRetriesARestoredDraftWithoutDuplicatingIt() = runBlocking {
+    fun savesATripStartingTodayAndRetriesARestoredDraftWithoutDuplicatingIt() = runBlocking {
         val handle = SavedStateHandle()
         val viewModel = createViewModel(handle)
-        val day = LocalDate.of(2027, 7, 17)
+        val day = LocalDate.now()
+        val end = day.plusDays(1)
         withContext(Dispatchers.Main) {
             viewModel.setName(" Weekend walk ")
             viewModel.setDestination(" Grasmere ")
             viewModel.setStartDate(day)
-            viewModel.setEndDate(day)
+            viewModel.setEndDate(end)
             viewModel.save()
             viewModel.save()
         }
@@ -93,7 +107,7 @@ class TripFormViewModelTest {
         assertEquals("Weekend walk", saved.name)
         assertEquals("Grasmere", saved.destination)
         assertEquals(day, saved.startDate)
-        assertEquals(day, saved.endDate)
+        assertEquals(end, saved.endDate)
 
         withContext(Dispatchers.Main) { store.clear() }
         val restored = createViewModel(handle)
@@ -115,6 +129,9 @@ class TripFormViewModelTest {
         assertEquals(trip.startDate, loaded.startDate)
         assertEquals(trip.endDate, loaded.endDate)
 
+        withContext(Dispatchers.Main) { editor.setStartDate(trip.endDate.minusDays(1)) }
+        assertEquals(trip.endDate, editor.uiState.value.endDate)
+
         val newStart = trip.endDate.plusDays(1)
         withContext(Dispatchers.Main) {
             editor.setName("Grasmere walk")
@@ -122,7 +139,7 @@ class TripFormViewModelTest {
             editor.setStartDate(newStart)
             editor.save()
         }
-        assertTrue(editor.uiState.value.datesOutOfOrder)
+        assertNull(editor.uiState.value.endDate)
         assertTrue(editor.uiState.value.showValidation)
         assertEquals(listOf(trip), repository.activeTrips.first())
 
@@ -130,13 +147,23 @@ class TripFormViewModelTest {
         val restored = createViewModel(handle)
         assertEquals("Grasmere walk", restored.uiState.value.name)
         assertEquals(newStart, restored.uiState.value.startDate)
+        assertNull(restored.uiState.value.endDate)
         withContext(Dispatchers.Main) {
             restored.setEndDate(newStart)
             restored.save()
         }
+        assertTrue(restored.uiState.value.showValidation)
+        assertEquals(TripFormStatus.Editing, restored.uiState.value.status)
+        assertEquals(listOf(trip), repository.activeTrips.first())
+
+        val newEnd = newStart.plusDays(1)
+        withContext(Dispatchers.Main) {
+            restored.setEndDate(newEnd)
+            restored.save()
+        }
         withTimeout(5_000) { restored.uiState.first { it.status == TripFormStatus.Saved } }
         assertEquals(
-            listOf(trip.copy(name = "Grasmere walk", destination = "Rydal", startDate = newStart, endDate = newStart)),
+            listOf(trip.copy(name = "Grasmere walk", destination = "Rydal", startDate = newStart, endDate = newEnd)),
             repository.activeTrips.first(),
         )
     }

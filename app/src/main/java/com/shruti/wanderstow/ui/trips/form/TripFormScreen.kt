@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -91,6 +93,7 @@ private fun EditTripNotice(
     if (onRetry != null) PrimaryActionButton(R.string.edit_trip_retry, onClick = onRetry)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TripFormScreen(
     state: TripFormUiState,
@@ -110,6 +113,13 @@ private fun TripFormScreen(
     }
     val nameMissing = state.showValidation && state.name.isBlank()
     val destinationMissing = state.showValidation && state.destination.isBlank()
+    val today = LocalDate.now()
+    val startDateError = when {
+        !state.showValidation -> null
+        state.startDate == null -> stringResource(R.string.create_trip_start_required)
+        state.startDateIsTooEarly(today) -> stringResource(R.string.create_trip_start_in_past)
+        else -> null
+    }
     val endDateError = when {
         !state.showValidation -> null
         state.endDate == null -> stringResource(R.string.create_trip_end_required)
@@ -152,9 +162,7 @@ private fun TripFormScreen(
     CalendarDateButton(
         label = stringResource(R.string.create_trip_start),
         displayDate = state.startDate?.format(dateFormat),
-        error = if (state.showValidation && state.startDate == null) {
-            stringResource(R.string.create_trip_start_required)
-        } else null,
+        error = startDateError,
         enabled = state.canEdit,
         onClick = { dateField = TripDateField.Start },
     )
@@ -228,11 +236,18 @@ private fun TripFormScreen(
 
     dateField?.let { field ->
         val isStart = field == TripDateField.Start
+        val earliestStart = state.earliestStartDate(today)
+        val earliestEnd = listOfNotNull(state.startDate, earliestStart).maxOrNull()?.plusDays(1)
+        val earliestDate = if (isStart) earliestStart else earliestEnd
+        val allowedDates = earliestDate?.let {
+            it..maxOf(it, LocalDate.of(DatePickerDefaults.YearRange.last, 12, 31))
+        }
         CalendarDateDialog(
             selectedDate = if (isStart) state.startDate else state.endDate,
             referenceDate = if (isStart) null else state.startDate,
             onDateSelected = if (isStart) onStartDateChange else onEndDateChange,
             onDismiss = { dateField = null },
+            allowedDates = allowedDates,
         )
     }
 }

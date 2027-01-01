@@ -74,14 +74,17 @@ internal fun CalendarDateDialog(
         yearRange = allowedDates?.let { it.start.year..it.endInclusive.year } ?: DatePickerDefaults.YearRange,
         selectableDates = selectableDates,
     )
+    val confirmedDate = pickerState.getSelectedDate()?.takeIf { allowedDates == null || it in allowedDates }
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
-                enabled = pickerState.selectedDateMillis != null,
+                enabled = confirmedDate != null,
                 onClick = {
-                    pickerState.getSelectedDate()?.let(onDateSelected)
-                    onDismiss()
+                    confirmedDate?.let {
+                        onDateSelected(it)
+                        onDismiss()
+                    }
                 },
             ) {
                 Text(stringResource(R.string.create_trip_use_date))
