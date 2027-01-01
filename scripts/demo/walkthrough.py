@@ -245,6 +245,8 @@ def offline_map():
     open_trip()
     section("Saved places")
     wait_for(PLACE)
+    wait_for(f"Get directions to {PLACE} in Google Maps")
+    wait_for("Before going offline, download a map in Google Maps that covers your whole driving route.", contains=True)
 
 
 def field():

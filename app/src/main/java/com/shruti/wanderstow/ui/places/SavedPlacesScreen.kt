@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -51,7 +52,7 @@ internal fun SavedPlacesRoute(
 }
 
 @Composable
-private fun SavedPlacesScreen(
+internal fun SavedPlacesScreen(
     state: SavedPlacesUiState,
     onBack: () -> Unit,
     onAddPlace: () -> Unit,
@@ -110,6 +111,8 @@ private fun SavedPlacesNotice(@StringRes message: Int) {
 @Composable
 private fun SavedPlaceRow(place: SavedPlace, onEdit: () -> Unit, onOpenMaps: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    var directionsFailed by rememberSaveable(place.latitude, place.longitude) { mutableStateOf(false) }
     Surface(
         onClick = onEdit,
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -137,12 +140,29 @@ private fun SavedPlaceRow(place: SavedPlace, onEdit: () -> Unit, onOpenMaps: () 
                     color = colors.onSurfaceVariant,
                 )
             }
-            val mapsAction = stringResource(R.string.saved_place_open_named_maps, place.name)
-            TextButton(
-                onClick = onOpenMaps,
-                modifier = Modifier.semantics { contentDescription = mapsAction },
-            ) {
-                Text(stringResource(R.string.saved_place_open_maps))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val directionsAction = stringResource(R.string.saved_place_get_named_directions, place.name)
+                TextButton(
+                    onClick = { directionsFailed = !ExternalPlaceMap.GoogleDirections.open(place, context) },
+                    modifier = Modifier.semantics { contentDescription = directionsAction },
+                ) {
+                    Text(stringResource(R.string.saved_place_get_directions))
+                }
+                val mapsAction = stringResource(R.string.saved_place_open_named_maps, place.name)
+                TextButton(
+                    onClick = onOpenMaps,
+                    modifier = Modifier.semantics { contentDescription = mapsAction },
+                ) {
+                    Text(stringResource(R.string.saved_place_open_maps))
+                }
+            }
+            SavedPlaceOfflineDirectionsNote()
+            if (directionsFailed) {
+                Text(
+                    stringResource(R.string.saved_place_open_maps_failed),
+                    color = colors.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
             }
         }
     }

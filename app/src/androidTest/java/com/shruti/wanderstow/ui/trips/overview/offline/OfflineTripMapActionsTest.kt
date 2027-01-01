@@ -1,13 +1,14 @@
 package com.shruti.wanderstow.ui.trips.overview.offline
 
-import android.net.Uri
+import android.content.ContextWrapper
+import android.content.Intent
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -83,27 +84,32 @@ class OfflineTripMapActionsTest {
     }
 
     @Test
-    fun bothExternalMapsReceiveTheSavedCoordinates() {
+    fun externalMapActionsReceiveTheSavedCoordinates() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val place = SavedPlace(UUID(0, 1), UUID(0, 2), "Riverside meet-up", 54.46051, -3.02217)
-        val opened = mutableListOf<Uri>()
-        val handler = object : UriHandler {
-            override fun openUri(uri: String) {
-                opened += Uri.parse(uri)
-            }
-        }
+        val opened = mutableListOf<Intent>()
         compose.setContent {
             WanderStowTheme {
-                CompositionLocalProvider(LocalUriHandler provides handler) {
+                val context = LocalContext.current
+                val mapsContext = remember(context) {
+                    object : ContextWrapper(context) {
+                        override fun startActivity(intent: Intent) {
+                            opened += intent
+                        }
+                    }
+                }
+                CompositionLocalProvider(LocalContext provides mapsContext) {
                     SavedPlaceMapDialog(place, onDismiss = {})
                 }
             }
         }
 
+        compose.onNodeWithText(context.getString(R.string.saved_place_offline_directions_note)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.saved_place_open_google_maps)).performClick()
         compose.onNodeWithText(context.getString(R.string.saved_place_open_apple_maps)).performClick()
+        compose.onNodeWithText(context.getString(R.string.saved_place_get_directions)).performClick()
         compose.runOnIdle {
-            val (google, apple) = opened
+            val (google, apple, directions) = opened.map { requireNotNull(it.data) }
             assertEquals("www.google.com", google.host)
             assertEquals("/maps/search/", google.path)
             assertEquals("1", google.getQueryParameter("api"))
@@ -111,6 +117,8 @@ class OfflineTripMapActionsTest {
             assertEquals("maps.apple.com", apple.host)
             assertEquals("/place", apple.path)
             assertEquals("54.46051,-3.02217", apple.getQueryParameter("coordinate"))
+            assertEquals("google.navigation:q=54.46051,-3.02217&mode=d", directions.toString())
+            assertEquals("com.google.android.apps.maps", opened.last().`package`)
         }
     }
 }

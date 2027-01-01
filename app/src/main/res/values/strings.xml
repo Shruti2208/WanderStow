@@ -110,6 +110,9 @@
     <string name="saved_place_latitude">Latitude %1$.6f°</string>
     <string name="saved_place_longitude">Longitude %1$.6f°</string>
     <string name="saved_place_add">Add place</string>
+    <string name="saved_place_get_directions">Get directions</string>
+    <string name="saved_place_get_named_directions">Get directions to %1$s in Google Maps</string>
+    <string name="saved_place_offline_directions_note">Before going offline, download a map in Google Maps that covers your whole driving route.</string>
     <string name="saved_place_open_maps">Open in maps</string>
     <string name="saved_place_open_named_maps">Open %1$s in maps</string>
     <string name="saved_place_open_google_maps">Open in Google Maps</string>

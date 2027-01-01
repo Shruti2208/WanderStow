@@ -16,7 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -27,7 +27,7 @@ import com.shruti.wanderstow.places.SavedPlace
 
 @Composable
 internal fun SavedPlaceMapDialog(place: SavedPlace, onDismiss: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     var openFailed by rememberSaveable(place.id.toString()) { mutableStateOf(false) }
 
     AlertDialog(
@@ -45,18 +45,12 @@ internal fun SavedPlaceMapDialog(place: SavedPlace, onDismiss: () -> Unit) {
                     OutlinedButton(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.small,
-                        onClick = {
-                            openFailed = false
-                            try {
-                                uriHandler.openUri(provider.uri(place).toString())
-                            } catch (_: IllegalArgumentException) {
-                                openFailed = true
-                            } catch (_: SecurityException) {
-                                openFailed = true
-                            }
-                        },
+                        onClick = { openFailed = !provider.open(place, context) },
                     ) {
                         Text(stringResource(provider.label))
+                    }
+                    if (provider == ExternalPlaceMap.GoogleDirections) {
+                        SavedPlaceOfflineDirectionsNote()
                     }
                 }
                 if (openFailed) {
@@ -71,5 +65,14 @@ internal fun SavedPlaceMapDialog(place: SavedPlace, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) }
         },
+    )
+}
+
+@Composable
+internal fun SavedPlaceOfflineDirectionsNote() {
+    Text(
+        text = stringResource(R.string.saved_place_offline_directions_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

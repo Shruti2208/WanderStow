@@ -24,7 +24,7 @@ MEDIA = "wanderstow-demo"
 CHAPTERS = (
     ("planning", "Create a Grasmere trip, plan a walk, set a reminder, and pack a rain jacket."),
     ("explore", "Find Grasmere in Explore, filter saved pins on the map, and start the trip download."),
-    ("offline_map", "In airplane mode, open the downloaded map and save a pin that survives relaunch."),
+    ("offline_map", "Save a pin offline, then find the reminder to download the full driving area in Google Maps."),
     ("field", "Use simulated GPS to record a walk, pause, resume, and save the journey."),
     ("journeys", "Import a fictional GPX track, find it by name, and export a copy."),
     ("journal", "Save a note and a campsite photo to the trip's journal while offline."),
@@ -158,7 +158,7 @@ def main():
         if args.site.exists():
             parser.error("Choose an unused output directory")
         walkthrough.launch()
-        walkthrough.wait_for("No active trips.", contains=True)
+        walkthrough.wait_for("Sample trip")
         record(args.site.resolve())
 
 
