@@ -273,7 +273,10 @@ def journeys():
     click("Grasmere-lakeshore.gpx")
     optional("Open")
     wait_for("Imported 1 track.")
-    fill("Search by name or date", "Grasmere")
+    section("Search by name or date")
+    type_text("Grasmere")
+    key("BACK")
+    wait_for("Grasmere")
     section("Grasmere Lakeshore")
     section("Export GPX")
     downloads()
@@ -328,7 +331,8 @@ def widget():
     click("Widgets")
     if optional("Search", contains=True):
         type_text("WanderStow")
-    click("WanderStow", contains=True)
+    # Expand the result by its subtitle because the search field also says WanderStow.
+    click("Next trip")
     click("Next trip widget,", contains=True)
     click("Add")
     click(TRIP, contains=True)
