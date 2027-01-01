@@ -1,6 +1,6 @@
 package com.shruti.wanderstow.ui.trips.readiness
 
-import com.shruti.wanderstow.maps.GrasmereRegion
+import com.shruti.wanderstow.maps.OfflineMapState
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.offline.data.PreparedPlaces
 import com.shruti.wanderstow.places.SavedPlace
@@ -15,6 +15,7 @@ internal data class TripOfflineReadinessUiState(
     val places: Readiness = Readiness.NotSaved,
     val destinationCoverage: MapCoverage = MapCoverage.Unknown,
     val savedPlacesOutsideMap: Int? = null,
+    val mapStatus: OfflineMapStatus? = null,
 ) {
     fun isReady(mapStatus: OfflineMapStatus): Boolean =
         weather == Readiness.Ready && places == Readiness.Ready && mapStatus == OfflineMapStatus.Ready &&
@@ -33,16 +34,9 @@ internal fun tripOfflineReadiness(
     preparedPlaces: PreparedPlaces?,
     savedPlaces: List<SavedPlace>?,
     now: Instant,
+    map: OfflineMapState? = null,
 ): TripOfflineReadinessUiState {
     val relevantForecast = forecast?.forTrip(trip)
-    val preparedDestination = preparedPlaces?.takeIf { it.destination == trip.destination }
-    val latitude = preparedDestination?.destinationLatitude
-    val longitude = preparedDestination?.destinationLongitude
-    val coverage = when {
-        latitude != null && longitude != null ->
-            if (GrasmereRegion.contains(latitude, longitude)) MapCoverage.Inside else MapCoverage.Outside
-        else -> MapCoverage.Unknown
-    }
     val weatherReadiness = when {
         forecast == null -> Readiness.NotSaved
         relevantForecast == null || relevantForecast.isStale(now) -> Readiness.Stale
@@ -53,8 +47,26 @@ internal fun tripOfflineReadiness(
     return TripOfflineReadinessUiState(
         weather = weatherReadiness,
         places = preparedPlaces?.readiness(trip.destination, now) ?: Readiness.NotSaved,
-        destinationCoverage = coverage,
-        savedPlacesOutsideMap = savedPlaces?.count { !GrasmereRegion.contains(it.latitude, it.longitude) },
+    ).let {
+        if (map == null) it else it.withMap(map, savedPlaces, preparedPlaces?.takeIf { pack ->
+            pack.destination == trip.destination
+        })
+    }
+}
+
+internal fun TripOfflineReadinessUiState.withMap(
+    map: OfflineMapState,
+    places: List<SavedPlace>?,
+    destination: PreparedPlaces?,
+): TripOfflineReadinessUiState {
+    val latitude = destination?.destinationLatitude
+    val longitude = destination?.destinationLongitude
+    val region = map.region ?: return copy(mapStatus = map.status)
+    val outside = latitude != null && longitude != null && !region.contains(latitude, longitude)
+    return copy(
+        mapStatus = map.status,
+        destinationCoverage = if (outside) MapCoverage.Outside else MapCoverage.Inside,
+        savedPlacesOutsideMap = places?.count { !region.contains(it.latitude, it.longitude) },
     )
 }
 

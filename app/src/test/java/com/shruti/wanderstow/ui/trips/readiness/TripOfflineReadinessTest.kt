@@ -1,6 +1,9 @@
 package com.shruti.wanderstow.ui.trips.readiness
 
 import com.shruti.wanderstow.maps.OfflineMapStatus
+import com.shruti.wanderstow.maps.OfflineMapState
+import com.shruti.wanderstow.maps.TripMapKey
+import com.shruti.wanderstow.maps.TripMapRegion
 import com.shruti.wanderstow.offline.data.PreparedPlaces
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
@@ -24,11 +27,12 @@ class TripOfflineReadinessTest {
     )
     private val pack = PreparedPlaces(trip.destination, now, emptyList(), 54.45, -2.98)
     private val lakeside = SavedPlace(UUID(0, 2), trip.id, "Lakeside", 54.46, -3.02)
+    private val map = OfflineMapState(OfflineMapStatus.Ready, TripMapRegion.around(54.45, -2.98))
     private val windermere = SavedPlace(UUID(0, 3), trip.id, "Windermere", 54.38, -2.91)
 
     @Test
     fun readyRequiresAllComponentsAndACompletedMapForTheTrip() {
-        val readiness = tripOfflineReadiness(trip, forecast, pack, listOf(lakeside), now)
+        val readiness = tripOfflineReadiness(trip, forecast, pack, listOf(lakeside), now, map)
 
         assertTrue(readiness.isReady(OfflineMapStatus.Ready))
         assertFalse(readiness.isReady(OfflineMapStatus.Paused))
@@ -36,18 +40,18 @@ class TripOfflineReadinessTest {
     }
 
     @Test
-    fun readyMapDoesNotImplyCoverageForAnOutsideDestinationOrSavedPlace() {
-        val outsideDestination = tripOfflineReadiness(
-            trip, forecast, pack.copy(destinationLatitude = 54.38), listOf(lakeside), now,
-        )
-        val outsidePlace = tripOfflineReadiness(trip, forecast, pack, listOf(lakeside, windermere), now)
-
-        assertEquals(MapCoverage.Outside, outsideDestination.destinationCoverage)
-        assertEquals(0, outsideDestination.savedPlacesOutsideMap)
+    fun tripMapCoverageUsesTheDownloadedRegionAndDestinationChangesGetANewKey() {
+        val outsidePlace = tripOfflineReadiness(trip, forecast, pack, listOf(lakeside, windermere), now, map)
         assertEquals(MapCoverage.Inside, outsidePlace.destinationCoverage)
         assertEquals(1, outsidePlace.savedPlacesOutsideMap)
-        assertFalse(outsideDestination.isReady(OfflineMapStatus.Ready))
         assertFalse(outsidePlace.isReady(OfflineMapStatus.Ready))
+
+        val changed = trip.copy(destination = "Keswick")
+        val keswick = checkNotNull(TripMapRegion.around(54.60, -3.14))
+        assertFalse(TripMapKey(trip) == TripMapKey(changed))
+        assertFalse(TripMapKey(trip) == TripMapKey(trip.copy(id = UUID(0, 9))))
+        assertTrue(keswick.contains(54.61, -3.13))
+        assertFalse(keswick.contains(lakeside.latitude, lakeside.longitude))
     }
 
     @Test

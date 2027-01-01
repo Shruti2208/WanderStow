@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package com.shruti.wanderstow.ui.trips.overview
 
 import androidx.lifecycle.SavedStateHandle
@@ -14,6 +16,7 @@ import com.shruti.wanderstow.ui.trips.TRIP_ID_ARGUMENT
 import com.shruti.wanderstow.ui.trips.overview.weather.TripWeatherUiState
 import com.shruti.wanderstow.ui.trips.readiness.forTrip
 import com.shruti.wanderstow.ui.trips.readiness.tripOfflineReadiness
+import com.shruti.wanderstow.ui.trips.readiness.withMap
 import com.shruti.wanderstow.weather.TripWeatherStatus
 import com.shruti.wanderstow.weather.data.WeatherRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,6 +28,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
@@ -81,7 +86,13 @@ internal class TripOverviewViewModel @Inject constructor(
         )
     }
 
-    val uiState: StateFlow<TripOverviewUiState> = overviewWithReadiness.stateIn(
+    val uiState: StateFlow<TripOverviewUiState> = overviewWithReadiness.flatMapLatest { state ->
+        if (state !is TripOverviewUiState.Content) flowOf(state)
+        else preparationCoordinator.observeMap(state.trip).map { map ->
+            val destination = state.downloadedPlaces?.takeIf { it.destination == state.trip.destination }
+            state.copy(offlineMap = map, offlineReadiness = state.offlineReadiness.withMap(map, state.places, destination))
+        }
+    }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
         initialValue = if (tripId == null) TripOverviewUiState.Unavailable else TripOverviewUiState.Loading,
@@ -92,8 +103,8 @@ internal class TripOverviewViewModel @Inject constructor(
     fun prepareTrip() {
         val content = uiState.value as? TripOverviewUiState.Content ?: return
         preparationCoordinator.prepareTrip(
-            viewModelScope, content.trip, content.preparation, content.places,
-            resumeMap = content.canResumeMap && preparationCoordinator.mapStatus.value.canDownload,
+            viewModelScope, content.trip, content.preparation,
+            resumeMap = content.canResumeMap && content.offlineMap.status.canDownload,
         )
     }
 

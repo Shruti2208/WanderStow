@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.R
 import com.shruti.wanderstow.maps.OfflineMapStatus
+import com.shruti.wanderstow.maps.TripMapRegion
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.places.amenity.AmenityType
 import com.shruti.wanderstow.trips.Trip
@@ -35,11 +36,14 @@ class ExploreMapPresentationTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         var status by mutableStateOf(OfflineMapStatus.NotSaved)
         var downloads = 0
+        val date = LocalDate.of(2027, 7, 17)
+        val trip = Trip(UUID.randomUUID(), "Keswick trip", "Keswick", date, date)
         compose.setContent {
             WanderStowTheme {
                 ExploreMapContent(
-                    state = ExploreUiState(activeTrips = emptyList()),
-                    mapPlaces = ExploreMapPlacesUiState(),
+                    state = ExploreUiState(activeTrips = listOf(trip)),
+                    mapPlaces = ExploreMapPlacesUiState(trip.id),
+                    mapRegion = TripMapRegion.around(54.60, -3.14),
                     onSelectTrip = {},
                     filter = MapPlaceFilter.All,
                     onSelectFilter = {},
@@ -128,6 +132,7 @@ class ExploreMapPresentationTest {
                     ExploreSelectedPlaceCard(
                         place = selected,
                         mapStatus = status,
+                        region = TripMapRegion.legacyGrasmere,
                         onOpenMaps = { opened = selected },
                         onDismiss = { visible = false },
                     )

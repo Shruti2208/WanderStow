@@ -55,7 +55,7 @@ internal fun TripOfflineReadinessSummary(
                 )
             }
             ReadinessDetail(stringResource(R.string.trip_summary_map, stringResource(mapStatus.readinessLabel)))
-            if (readiness != null) TripMapCoverageDetails(readiness)
+            if (readiness != null && mapStatus == OfflineMapStatus.Ready) TripMapCoverageDetails(readiness)
         }
     }
 }

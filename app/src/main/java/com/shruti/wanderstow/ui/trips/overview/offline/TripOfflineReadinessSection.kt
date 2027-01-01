@@ -73,7 +73,7 @@ internal fun TripOfflineReadinessSection(state: TripOverviewUiState.Content, map
                 modifier = Modifier.padding(start = 30.dp, bottom = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                TripMapCoverageDetails(readiness)
+                if (mapStatus == OfflineMapStatus.Ready) TripMapCoverageDetails(readiness)
             }
         }
         ReadinessRow(R.drawable.ic_field_distance, R.string.trip_places, R.string.trip_places_readiness_detail, readiness.places)

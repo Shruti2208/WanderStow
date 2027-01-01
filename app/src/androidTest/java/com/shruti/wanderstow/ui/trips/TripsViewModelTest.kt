@@ -8,6 +8,8 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.data.local.WanderStowDatabase
+import com.shruti.wanderstow.maps.OfflineMapStatus
+import com.shruti.wanderstow.ui.trips.overview.offline.FakeOfflineMapDownloader
 import com.shruti.wanderstow.itinerary.data.ItineraryItemRepositoryImpl
 import com.shruti.wanderstow.offline.data.PlacesPackRepository
 import com.shruti.wanderstow.offline.data.local.PlacesPackEntity
@@ -64,6 +66,7 @@ class TripsViewModelTest {
                             PlacesPackRepository(database.placesPackDao(), search, discovery),
                             SavedPlaceRepositoryImpl(database.savedPlaceDao()),
                             ItineraryItemRepositoryImpl(database.itineraryItemDao()),
+                            FakeOfflineMapDownloader(OfflineMapStatus.Ready),
                         )
                     }
                 }

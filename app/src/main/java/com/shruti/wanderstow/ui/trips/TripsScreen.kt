@@ -16,7 +16,6 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +33,6 @@ import com.shruti.wanderstow.R
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.components.PrimaryActionButton
-import com.shruti.wanderstow.ui.explore.offline.OfflineMapViewModel
 import com.shruti.wanderstow.ui.trips.list.ActiveTripCard
 import com.shruti.wanderstow.ui.trips.list.ArchivedTripCard
 import com.shruti.wanderstow.ui.trips.list.NextTripTimeline
@@ -48,16 +46,12 @@ internal fun TripsRoute(
     onEditTrip: (UUID) -> Unit,
     onOpenOverview: (UUID) -> Unit,
     viewModel: TripsViewModel = hiltViewModel(),
-    mapViewModel: OfflineMapViewModel = hiltViewModel(),
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshToday() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val mapStatus by mapViewModel.status.collectAsStateWithLifecycle()
-    val hasActiveTrips = (state as? TripsUiState.Content)?.activeTrips?.isNotEmpty() == true
-    LaunchedEffect(mapViewModel, hasActiveTrips) { if (hasActiveTrips) mapViewModel.load() }
     TripsScreen(
         state, onCreateTrip, onEditTrip, onOpenOverview,
-        mapStatus = mapStatus,
+        mapStatus = OfflineMapStatus.Checking,
         cards = viewModel.cards,
     )
 }
@@ -170,7 +164,7 @@ private fun TripLists(
                         trip = trip,
                         cover = card.cover,
                         readiness = card.readiness,
-                        mapStatus = mapStatus,
+                        mapStatus = card.readiness?.mapStatus ?: mapStatus,
                         onEdit = { onEditTrip(trip.id) },
                         onOverview = { onOpenOverview(trip.id) },
                         timeline = if (showTimeline) { { NextTripTimeline(card.itinerary) } } else null,

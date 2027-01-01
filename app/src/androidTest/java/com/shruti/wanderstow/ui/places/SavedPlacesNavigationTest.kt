@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,12 +19,10 @@ import com.shruti.wanderstow.R
 import com.shruti.wanderstow.data.local.WanderStowDatabase
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.places.data.local.toEntity
-import com.shruti.wanderstow.places.data.local.toSavedPlace
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.data.local.toEntity
 import java.time.LocalDate
 import java.util.UUID
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,7 +36,7 @@ class SavedPlacesNavigationTest {
     val compose = createEmptyComposeRule()
 
     @Test
-    fun activeTripCanAddEditAndDeleteSavedPlaces() {
+    fun activeTripCanEditAndDeleteSavedPlacesAndOpenPinPicker() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val trip = Trip(
             id = UUID.randomUUID(),
@@ -122,7 +121,7 @@ class SavedPlacesNavigationTest {
                 })
                 compose.onNodeWithText(back).performClick()
 
-                compose.onNodeWithText(backToTrips).performClick()
+                compose.onNodeWithContentDescription(backToTrips).performScrollTo().performClick()
 
                 compose.onNodeWithText(emptyTrip.name).performScrollTo().performClick()
                 compose.onNodeWithText(section).performScrollTo().performClick()
@@ -138,38 +137,18 @@ class SavedPlacesNavigationTest {
                 compose.onNodeWithText(context.getString(R.string.trip_back_to_saved_places)).performClick()
                 compose.onNodeWithText(emptyMessage).assertIsDisplayed()
                 compose.onNodeWithText(addPlace).performClick()
-                compose.onNodeWithText(context.getString(R.string.saved_place_enter_coordinates)).performClick()
-                val save = context.getString(R.string.saved_place_save)
-                compose.onNode(latitudeField).performTextReplacement("91")
-                compose.onNode(longitudeField).performTextReplacement("181")
-                compose.onNodeWithText(save).performScrollTo().performClick()
-
-                compose.onNodeWithText(context.getString(R.string.saved_place_name_required))
-                    .performScrollTo().assertIsDisplayed()
-                compose.onNodeWithText(context.getString(R.string.saved_place_latitude_invalid))
-                    .performScrollTo().assertIsDisplayed()
-                compose.onNodeWithText(context.getString(R.string.saved_place_longitude_invalid))
-                    .performScrollTo().assertIsDisplayed()
-
-                val addedName = "Riverside trailhead"
-                val latitude = 54.455
-                val longitude = -3.01
-                compose.onNode(nameField).performScrollTo().performTextReplacement("  $addedName  ")
-                compose.onNode(latitudeField).performScrollTo().performTextReplacement("54.455")
-                compose.onNode(longitudeField).performScrollTo().performTextReplacement("-3,01")
-                compose.onNodeWithText(save).performScrollTo().performClick()
-
-                val addedRow = hasText(addedName) and
-                    hasText(context.getString(R.string.saved_place_latitude, latitude)) and
-                    hasText(context.getString(R.string.saved_place_longitude, longitude))
-                compose.waitUntil(5_000) { compose.onAllNodes(addedRow).fetchSemanticsNodes().size == 1 }
-                compose.onNode(addedRow).assertIsDisplayed()
-                val saved = runBlocking {
-                    database.savedPlaceDao().observePlacesForTrip(emptyTrip.id.toString()).first().single().toSavedPlace()
-                }
-                assertEquals(SavedPlace(saved.id, emptyTrip.id, addedName, latitude, longitude), saved)
+                val searchField = hasSetTextAction() and hasText(context.getString(R.string.explore_search_label))
+                val dropPin = context.getString(R.string.saved_place_drop_pin)
+                compose.onNode(searchField).assertIsDisplayed()
+                compose.onNodeWithText(dropPin).performClick()
+                compose.onNodeWithText(dropPin).assertIsDisplayed()
+                compose.onNode(searchField).assertDoesNotExist()
+                compose.onNodeWithText(context.getString(R.string.saved_place_back_to_search)).performClick()
+                compose.onNode(searchField).assertIsDisplayed()
+                compose.onNodeWithText(context.getString(R.string.trip_back_to_saved_places)).performClick()
+                compose.onNodeWithText(emptyMessage).assertIsDisplayed()
                 compose.onNodeWithText(back).performClick()
-                compose.onNodeWithText(emptyTrip.name).assertIsDisplayed()
+                compose.onNodeWithText(emptyTrip.name).performScrollTo().assertIsDisplayed()
             }
         } finally {
             try {

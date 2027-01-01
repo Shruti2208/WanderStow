@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.shruti.wanderstow.R
 import androidx.compose.ui.unit.dp
-import com.shruti.wanderstow.maps.GrasmereRegion
+import com.shruti.wanderstow.maps.TripMapRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.offline.TripPreparationState
 import com.shruti.wanderstow.offline.TripPreparationStatus
@@ -36,7 +36,6 @@ import com.shruti.wanderstow.ui.explore.offline.OfflineMapMessage
 internal fun TripDownloadAction(
     preparation: TripPreparationState,
     mapStatus: OfflineMapStatus,
-    usesGrasmereMap: Boolean,
     onDownload: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -52,15 +51,15 @@ internal fun TripDownloadAction(
     } else {
         val label = when {
             preparation.status == TripPreparationStatus.Interrupted ||
-                (usesGrasmereMap && mapStatus == OfflineMapStatus.Paused) -> R.string.trip_pack_resume
+                mapStatus == OfflineMapStatus.Paused -> R.string.trip_pack_resume
             preparation.canRetry ||
-                (usesGrasmereMap && mapStatus == OfflineMapStatus.Failed) -> R.string.trip_pack_retry
+                mapStatus == OfflineMapStatus.Failed -> R.string.trip_pack_retry
             else -> R.string.trip_pack_prepare
         }
-        val mapLimit = if (usesGrasmereMap && mapStatus.canDownload) {
+        val mapLimit = if (mapStatus.canDownload) {
             stringResource(
                 R.string.trip_pack_map_limit,
-                Formatter.formatShortFileSize(LocalContext.current, GrasmereRegion.MAX_BYTES),
+                Formatter.formatShortFileSize(LocalContext.current, TripMapRegion.MAX_BYTES),
             )
         } else null
         DownloadTripButton(label, mapLimit, onDownload)
@@ -91,7 +90,7 @@ internal fun TripDownloadAction(
     if (preparation.isRunning && preparation.status != TripPreparationStatus.Cancelling) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
     }
-    if (!preparation.isRunning && usesGrasmereMap &&
+    if (!preparation.isRunning &&
         (mapStatus == OfflineMapStatus.Failed || mapStatus == OfflineMapStatus.LimitReached)
     ) {
         OfflineMapMessage(mapStatus)

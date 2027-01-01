@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shruti.wanderstow.itinerary.ItineraryItem
 import com.shruti.wanderstow.itinerary.data.ItineraryItemRepository
+import com.shruti.wanderstow.maps.OfflineMapDownloader
 import com.shruti.wanderstow.offline.data.PlacesPackRepository
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.places.data.SavedPlaceRepository
@@ -38,6 +39,7 @@ internal class TripsViewModel @Inject constructor(
     private val placesPacks: PlacesPackRepository,
     private val places: SavedPlaceRepository,
     private val itinerary: ItineraryItemRepository,
+    private val offlineMaps: OfflineMapDownloader,
 ) : ViewModel() {
     private val today = MutableStateFlow(LocalDate.now())
     val cards = TripCardStateHolder(covers::load, ::observeReadiness, ::observeItinerary)
@@ -68,8 +70,9 @@ internal class TripsViewModel @Inject constructor(
             weather.observeForecast(trip.id).catch { emit(null) },
             placesPacks.observe(trip.id).catch { emit(null) },
             savedPlaces.catch { emit(null) },
-        ) { forecast, pack, pins ->
-            tripOfflineReadiness(trip, forecast, pack, pins, Instant.now())
+            offlineMaps.observe(trip),
+        ) { forecast, pack, pins, map ->
+            tripOfflineReadiness(trip, forecast, pack, pins, Instant.now(), map)
         }
     }
 }

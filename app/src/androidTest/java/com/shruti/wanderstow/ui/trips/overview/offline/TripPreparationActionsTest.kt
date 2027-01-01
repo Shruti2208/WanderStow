@@ -131,7 +131,7 @@ class TripPreparationActionsTest {
                     if (content != null) {
                         Column {
                             TripDownloadAction(
-                                content.preparation, OfflineMapStatus.Ready, content.usesGrasmereMap,
+                                content.preparation, OfflineMapStatus.Ready,
                                 viewModel::prepareTrip, viewModel::cancelPreparation,
                             )
                         }

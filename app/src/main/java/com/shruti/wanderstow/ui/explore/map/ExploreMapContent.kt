@@ -31,7 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.maps.GrasmereRegion
+import com.shruti.wanderstow.maps.TripMapRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.ui.explore.ExploreNotice
 import com.shruti.wanderstow.ui.explore.ExploreUiState
@@ -51,18 +51,20 @@ internal fun ExploreMapContent(
     onDownloadMap: () -> Unit,
     onPauseDownload: () -> Unit,
     modifier: Modifier = Modifier,
+    mapRegion: TripMapRegion? = null,
 ) {
     val trips = state.activeTrips
     val selectedTrip = trips?.firstOrNull { it.id == mapPlaces.tripId }
     var showTrips by rememberSaveable { mutableStateOf(false) }
     var showOfflineMap by rememberSaveable { mutableStateOf(false) }
     var savedRegionSelected by rememberSaveable { mutableStateOf(false) }
+    val region = mapRegion.takeIf { savedRegionSelected && offlineMapStatus == OfflineMapStatus.Ready }
     val useSavedRegion = savedRegionSelected && offlineMapStatus == OfflineMapStatus.Ready
     var placeId by rememberSaveable { mutableStateOf<String?>(null) }
-    val visiblePlaces = remember(mapPlaces.places, filter, useSavedRegion) {
+    val visiblePlaces = remember(mapPlaces.places, filter, region) {
         mapPlaces.places.filter { place ->
             filter.includes(place.amenityType) &&
-                (!useSavedRegion || GrasmereRegion.contains(place.latitude, place.longitude))
+                (region == null || region.contains(place.latitude, place.longitude))
         }
     }
     val selectedPlace = visiblePlaces.firstOrNull { it.id.toString() == placeId }
@@ -122,7 +124,7 @@ internal fun ExploreMapContent(
                 else -> null
             }
             message?.let { ExploreNotice(stringResource(it)) }
-            ExploreOfflineMapBanner(
+            if (selectedTrip != null) ExploreOfflineMapBanner(
                 status = offlineMapStatus,
                 useSavedRegion = useSavedRegion,
                 modifier = Modifier.padding(top = 8.dp),
@@ -142,7 +144,8 @@ internal fun ExploreMapContent(
                 ExploreMap(
                     places = mapPlaces,
                     visiblePlaces = visiblePlaces,
-                    useSavedRegion = useSavedRegion,
+                    region = region,
+                    cameraRegion = mapRegion,
                     onSelectPlace = {
                         detailsPlaceId = null
                         placeId = it
@@ -153,6 +156,7 @@ internal fun ExploreMapContent(
                     ExploreSelectedPlaceCard(
                         place = selectedPlace,
                         mapStatus = offlineMapStatus,
+                        region = mapRegion,
                         onOpenMaps = { detailsPlaceId = placeId },
                         onDismiss = {
                             detailsPlaceId = null

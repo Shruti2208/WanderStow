@@ -145,6 +145,7 @@ class TripPreparationTest {
                     it.preparation.status == TripPreparationStatus.Complete &&
                         it.offlineReadiness == TripOfflineReadinessUiState(
                             Readiness.Ready, Readiness.Ready, MapCoverage.Inside, savedPlacesOutsideMap = 0,
+                            mapStatus = OfflineMapStatus.Failed,
                         )
                 }
                 assertEquals(TripPreparationState(TripPreparationStatus.Complete, true, true), ready.preparation)
@@ -253,7 +254,8 @@ class TripPreparationTest {
                     assertEquals(listOf(refreshedPlace), completed.downloadedPlaces?.amenities)
                     assertEquals(before, reopened.forecastDao().observeForTrip(id).first())
                     assertEquals(0, weatherCalls)
-                    assertEquals(0, map.attempts)
+                    assertEquals(1, map.attempts)
+                    assertEquals(PlaceSearchResult("Windermere", null, 54.38, -2.91), map.lastDestination)
                     assertEquals(PreparationCheckpointStatus.Complete, checkpoints.observe(trip.id).first()?.status)
                 }
             } finally {

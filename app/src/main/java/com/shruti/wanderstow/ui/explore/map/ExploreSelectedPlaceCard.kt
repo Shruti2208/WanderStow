@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.maps.GrasmereRegion
+import com.shruti.wanderstow.maps.TripMapRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.ui.places.label
@@ -38,9 +38,10 @@ internal fun ExploreSelectedPlaceCard(
     onOpenMaps: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    region: TripMapRegion? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val onSavedMap = mapStatus == OfflineMapStatus.Ready && GrasmereRegion.contains(place.latitude, place.longitude)
+    val onSavedMap = mapStatus == OfflineMapStatus.Ready && region?.contains(place.latitude, place.longitude) == true
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),

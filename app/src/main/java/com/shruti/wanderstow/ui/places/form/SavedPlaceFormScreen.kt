@@ -45,13 +45,26 @@ internal fun SavedPlaceFormRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val close by rememberUpdatedState(onClose)
+    var pickingPin by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.status) {
         if (state.status == SavedPlaceFormStatus.Saved || state.status == SavedPlaceFormStatus.Deleted) {
             close()
         }
     }
-    BackHandler(enabled = state.isBusy || state.isAddingDetails) {
-        if (!state.isBusy) viewModel.changeEntryMethod(manualCoordinates = false)
+    BackHandler(enabled = state.isBusy || state.isAddingDetails || pickingPin) {
+        if (pickingPin) pickingPin = false
+        else if (!state.isBusy) viewModel.returnToSearch()
+    }
+
+    if (pickingPin) {
+        SavedPlacePinPicker(
+            onBack = { pickingPin = false },
+            onUsePin = { position ->
+                viewModel.selectPin(position.latitude, position.longitude)
+                pickingPin = false
+            },
+        )
+        return
     }
 
     SavedPlaceFormScreen(
@@ -59,7 +72,8 @@ internal fun SavedPlaceFormRoute(
         onNameChange = viewModel::setName,
         onLatitudeChange = viewModel::setLatitude,
         onLongitudeChange = viewModel::setLongitude,
-        onEntryMethodChange = viewModel::changeEntryMethod,
+        onReturnToSearch = viewModel::returnToSearch,
+        onDropPin = { pickingPin = true },
         onSearchQueryChange = viewModel::updateSearchQuery,
         onSearch = viewModel::search,
         onSelectResult = viewModel::selectResult,
@@ -76,7 +90,8 @@ private fun SavedPlaceFormScreen(
     onNameChange: (String) -> Unit,
     onLatitudeChange: (String) -> Unit,
     onLongitudeChange: (String) -> Unit,
-    onEntryMethodChange: (Boolean) -> Unit,
+    onReturnToSearch: () -> Unit,
+    onDropPin: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onSelectResult: (PlaceSearchResult) -> Unit,
@@ -97,7 +112,7 @@ private fun SavedPlaceFormScreen(
         },
         onBack = {
             focusManager.clearFocus()
-            if (state.isAddingDetails) onEntryMethodChange(false) else onCancel()
+            if (state.isAddingDetails) onReturnToSearch() else onCancel()
         },
         backEnabled = !state.isBusy,
     ) {
@@ -118,7 +133,7 @@ private fun SavedPlaceFormScreen(
                 onQueryChange = onSearchQueryChange,
                 onSearch = onSearch,
                 onSelectResult = onSelectResult,
-                onEnterCoordinates = { onEntryMethodChange(true) },
+                onDropPin = onDropPin,
             )
         } else {
             state.selectedLocation?.takeUnless { it == state.name }?.let { location ->
@@ -262,7 +277,8 @@ private fun SavedPlaceFormPreview() {
             onNameChange = {},
             onLatitudeChange = {},
             onLongitudeChange = {},
-            onEntryMethodChange = {},
+            onReturnToSearch = {},
+            onDropPin = {},
             onSearchQueryChange = {},
             onSearch = {},
             onSelectResult = {},

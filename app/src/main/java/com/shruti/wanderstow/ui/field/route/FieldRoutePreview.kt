@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.maps.GrasmereRegion
+import com.shruti.wanderstow.maps.TripMapRegion
 import com.shruti.wanderstow.maps.rememberMapView
 import com.shruti.wanderstow.ui.theme.Parchment
 import com.shruti.wanderstow.ui.theme.TrailOrange
@@ -100,7 +100,7 @@ internal fun FieldRoutePreview(
                 }
             }
             map = readyMap
-            readyMap.setStyle(GrasmereRegion.STYLE, onStyleLoaded)
+            readyMap.setStyle(TripMapRegion.STYLE, onStyleLoaded)
         }
     }
 

@@ -44,8 +44,6 @@ internal class SavedPlaceFormViewModel @Inject constructor(
             name = savedStateHandle.get<String>(NAME).orEmpty(),
             latitudeInput = savedStateHandle.get<String>(LATITUDE).orEmpty(),
             longitudeInput = savedStateHandle.get<String>(LONGITUDE).orEmpty(),
-            manualCoordinates = savedStateHandle.get<Boolean>(MANUAL_COORDINATES)
-                ?: (selectedLocation == null && savedStateHandle.contains(LATITUDE)),
             selectedLocation = selectedLocation,
             searchQuery = savedStateHandle.get<String>(SEARCH_QUERY).orEmpty(),
             status = when {
@@ -74,17 +72,36 @@ internal class SavedPlaceFormViewModel @Inject constructor(
 
     fun setLongitude(longitude: String) = updateDraft { it.copy(longitudeInput = longitude) }
 
-    fun changeEntryMethod(manualCoordinates: Boolean) {
+    fun returnToSearch() {
         val draft = mutableState.value
         if (!draft.canEdit || draft.isEditing) return
         searchJob?.cancel()
         storeDraft(
             draft.copy(
-                manualCoordinates = manualCoordinates,
+                name = "",
+                latitudeInput = "",
+                longitudeInput = "",
                 selectedLocation = null,
                 searchStatus = SavedPlaceSearchStatus.Idle,
                 showValidation = false,
                 status = SavedPlaceFormStatus.Editing,
+            ),
+        )
+    }
+
+    fun selectPin(latitude: Double, longitude: Double) {
+        val draft = mutableState.value
+        if (!draft.showSearch || !draft.canEdit ||
+            latitude !in SavedPlace.latitudeRange || longitude !in SavedPlace.longitudeRange
+        ) return
+        searchJob?.cancel()
+        storeDraft(
+            draft.copy(
+                name = "",
+                latitudeInput = latitude.toBigDecimal().toPlainString(),
+                longitudeInput = longitude.toBigDecimal().toPlainString(),
+                searchStatus = SavedPlaceSearchStatus.Idle,
+                showValidation = false,
             ),
         )
     }
@@ -230,7 +247,6 @@ internal class SavedPlaceFormViewModel @Inject constructor(
         savedStateHandle[NAME] = draft.name
         savedStateHandle[LATITUDE] = draft.latitudeInput
         savedStateHandle[LONGITUDE] = draft.longitudeInput
-        savedStateHandle[MANUAL_COORDINATES] = draft.manualCoordinates
         savedStateHandle[SELECTED_LOCATION] = draft.selectedLocation
         mutableState.value = draft
     }
@@ -241,7 +257,6 @@ internal class SavedPlaceFormViewModel @Inject constructor(
         const val NAME = "name"
         const val LATITUDE = "latitude"
         const val LONGITUDE = "longitude"
-        const val MANUAL_COORDINATES = "manual_coordinates"
         const val SELECTED_LOCATION = "selected_location"
         const val SEARCH_QUERY = "search_query"
     }

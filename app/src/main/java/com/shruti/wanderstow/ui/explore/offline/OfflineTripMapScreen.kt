@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.maps.GrasmereRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.explore.ExploreNotice
@@ -34,20 +32,21 @@ internal fun OfflineTripMapRoute(
     mapViewModel: OfflineMapViewModel = hiltViewModel(),
     placesViewModel: SavedPlacesViewModel = hiltViewModel(),
 ) {
-    val status by mapViewModel.status.collectAsStateWithLifecycle()
+    val map by mapViewModel.map.collectAsStateWithLifecycle()
+    val status = map.status
+    val region = map.region
     val placesState by placesViewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(mapViewModel) { mapViewModel.load() }
 
     var selectedPlaceId by rememberSaveable { mutableStateOf<String?>(null) }
-    val visiblePlaces = remember(placesState) {
+    val visiblePlaces = remember(placesState, region) {
         (placesState as? SavedPlacesUiState.Content)?.places.orEmpty().filter { place ->
-            GrasmereRegion.contains(place.latitude, place.longitude)
+            region?.contains(place.latitude, place.longitude) == true
         }
     }
 
     Column(Modifier.fillMaxSize()) {
         PageHeader(R.string.explore_offline_title, onBack, R.string.trip_back_to_overview)
-        if (status == OfflineMapStatus.Ready) {
+        if (status == OfflineMapStatus.Ready && region != null) {
             val notice = when (placesState) {
                 SavedPlacesUiState.Loading -> R.string.saved_places_loading
                 SavedPlacesUiState.Unavailable -> R.string.saved_places_unavailable
@@ -57,7 +56,7 @@ internal fun OfflineTripMapRoute(
             ExploreMap(
                 places = ExploreMapPlacesUiState(),
                 visiblePlaces = visiblePlaces,
-                useSavedRegion = true,
+                region = region,
                 onSelectPlace = { selectedPlaceId = it },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
@@ -68,7 +67,7 @@ internal fun OfflineTripMapRoute(
         }
     }
 
-    if (status == OfflineMapStatus.Ready) {
+    if (status == OfflineMapStatus.Ready && region != null) {
         visiblePlaces.firstOrNull { it.id.toString() == selectedPlaceId }?.let { place ->
             SavedPlaceMapDialog(place, onDismiss = { selectedPlaceId = null })
         }

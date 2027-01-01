@@ -11,13 +11,12 @@ internal data class SavedPlaceFormUiState(
     val longitudeInput: String = "",
     val showValidation: Boolean = false,
     val status: SavedPlaceFormStatus = SavedPlaceFormStatus.Editing,
-    val manualCoordinates: Boolean = false,
     val selectedLocation: String? = null,
     val searchQuery: String = "",
     val searchStatus: SavedPlaceSearchStatus = SavedPlaceSearchStatus.Idle,
 ) {
-    val showCoordinateFields: Boolean get() = isEditing || manualCoordinates
-    val showSearch: Boolean get() = !showCoordinateFields && selectedLocation == null
+    val showCoordinateFields: Boolean get() = isEditing
+    val showSearch: Boolean get() = !isEditing && selectedLocation == null && (latitude == null || longitude == null)
     val isAddingDetails: Boolean get() = !isEditing && !showSearch
     val canSearch: Boolean
         get() = showSearch && canEdit && searchQuery.isNotBlank() && searchStatus != SavedPlaceSearchStatus.Searching

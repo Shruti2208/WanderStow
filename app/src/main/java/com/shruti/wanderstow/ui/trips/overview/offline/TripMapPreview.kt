@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.maps.GrasmereRegion
+import com.shruti.wanderstow.maps.TripMapRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.maps.rememberMapView
 import org.maplibre.android.camera.CameraPosition
@@ -51,7 +51,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 
 @Composable
-internal fun TripMapPreview(mapStatus: OfflineMapStatus, onOpen: () -> Unit) {
+internal fun TripMapPreview(mapStatus: OfflineMapStatus, onOpen: () -> Unit, region: TripMapRegion? = null) {
     val mapSaved = mapStatus == OfflineMapStatus.Ready
     Surface(
         modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).heightIn(min = 128.dp),
@@ -61,7 +61,8 @@ internal fun TripMapPreview(mapStatus: OfflineMapStatus, onOpen: () -> Unit) {
         when {
             LocalInspectionMode.current -> MapPreviewNotice(R.string.trip_map_preview)
             mapStatus == OfflineMapStatus.Checking -> MapPreviewNotice(R.string.explore_map_loading)
-            else -> key(mapSaved) { GrasmerePreviewMap(mapSaved) }
+            region == null -> MapPreviewNotice(R.string.trip_map_preview_download)
+            else -> key(region, mapSaved) { TripPreviewMap(region, mapSaved) }
         }
     }
     Row(
@@ -82,7 +83,7 @@ internal fun TripMapPreview(mapStatus: OfflineMapStatus, onOpen: () -> Unit) {
 
 @Composable
 @SuppressLint("ClickableViewAccessibility")
-private fun GrasmerePreviewMap(mapSaved: Boolean) {
+private fun TripPreviewMap(region: TripMapRegion, mapSaved: Boolean) {
     var notice by remember { mutableStateOf<Int?>(R.string.explore_map_loading) }
     var loadedMap by remember { mutableStateOf<MapLibreMap?>(null) }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -94,7 +95,7 @@ private fun GrasmerePreviewMap(mapSaved: Boolean) {
             MapLibreMapOptions.createFromAttributes(context)
                 .textureMode(true)
                 .compassEnabled(false)
-                .camera(CameraPosition.Builder().target(GrasmereRegion.center).zoom(13.0).build())
+                .camera(CameraPosition.Builder().target(region.center).zoom(13.0).build())
         },
     ) {
         contentDescription = null
@@ -110,10 +111,10 @@ private fun GrasmerePreviewMap(mapSaved: Boolean) {
             map.uiSettings.setAllGesturesEnabled(false)
             if (mapSaved) {
                 map.setMinZoomPreference(13.0)
-                map.setMaxZoomPreference(GrasmereRegion.MAX_ZOOM)
+                map.setMaxZoomPreference(TripMapRegion.MAX_ZOOM)
             }
             map.setPrefetchZoomDelta(0)
-            map.setStyle(GrasmereRegion.STYLE) { loadedMap = map }
+            map.setStyle(TripMapRegion.STYLE) { loadedMap = map }
         }
     }
     LaunchedEffect(loadedMap, notice, size, density) {

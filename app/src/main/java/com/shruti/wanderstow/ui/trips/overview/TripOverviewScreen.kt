@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -39,7 +38,6 @@ import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.trips.cover.TripCover
 import com.shruti.wanderstow.ui.components.PageHeader
-import com.shruti.wanderstow.ui.explore.offline.OfflineMapViewModel
 import com.shruti.wanderstow.ui.places.OpenStreetMapAttribution
 import com.shruti.wanderstow.ui.theme.WanderStowTheme
 import com.shruti.wanderstow.ui.trips.overview.offline.TripDownloadAction
@@ -64,11 +62,9 @@ internal fun TripOverviewRoute(
     onOpenOfflineMap: () -> Unit,
     isDetailPane: Boolean,
     viewModel: TripOverviewViewModel = hiltViewModel(),
-    mapViewModel: OfflineMapViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val mapStatus by mapViewModel.status.collectAsStateWithLifecycle()
-    LaunchedEffect(mapViewModel) { mapViewModel.load() }
+    val mapStatus = (state as? TripOverviewUiState.Content)?.offlineMap?.status ?: OfflineMapStatus.Checking
     val destination = (state as? TripOverviewUiState.Content)?.trip?.destination
     val cover by key(destination) {
         produceState<TripCover?>(initialValue = null, key1 = viewModel) {
@@ -150,9 +146,9 @@ private fun TripOverviewContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                TripMapPreview(mapStatus, onOpenOfflineMap)
+                TripMapPreview(mapStatus, onOpenOfflineMap, state.offlineMap.region)
                 TripDownloadAction(
-                    state.preparation, mapStatus, state.usesGrasmereMap, onPrepareTrip, onCancelPreparation,
+                    state.preparation, mapStatus, onPrepareTrip, onCancelPreparation,
                 )
             }
             TripOfflineReadinessSection(state, mapStatus)

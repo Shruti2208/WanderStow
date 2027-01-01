@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shruti.wanderstow.maps.OfflineMapRepository
+import com.shruti.wanderstow.maps.OfflineMapState
+import com.shruti.wanderstow.maps.TripMapKey
 import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.places.amenity.AmenityDiscovery
 import com.shruti.wanderstow.places.amenity.NearbyAmenity
@@ -45,18 +47,35 @@ internal class ExploreViewModel @Inject constructor(
     private val mutableState = MutableStateFlow(ExploreUiState(query = savedStateHandle[QUERY] ?: ""))
     val uiState = mutableState.asStateFlow()
 
-    val offlineMapStatus = offlineMaps.status
     val mapFilter = savedStateHandle.getStateFlow(MAP_FILTER, MapPlaceFilter.All)
-
-    fun loadOfflineMap() = offlineMaps.load()
-    fun downloadOfflineMap() = offlineMaps.download()
-    fun pauseOfflineMap() = offlineMaps.pause()
 
     fun selectMapFilter(filter: MapPlaceFilter) {
         savedStateHandle[MAP_FILTER] = filter
     }
 
     private val mapTripId = savedStateHandle.getStateFlow<String?>(MAP_TRIP_ID, null)
+
+    private fun selectedMapTrip() = uiState.value.activeTrips?.firstOrNull { it.id.toString() == mapTripId.value }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val offlineMap = combine(mapTripId, uiState.map { it.activeTrips }.distinctUntilChanged()) { id, trips ->
+        trips?.firstOrNull { it.id.toString() == id }
+    }.distinctUntilChanged().flatMapLatest { it?.let(offlineMaps::observe) ?: flowOf(OfflineMapState()) }
+
+    private val mapDownloads = mutableMapOf<TripMapKey, Job>()
+
+    fun downloadOfflineMap() {
+        val trip = selectedMapTrip() ?: return
+        val key = TripMapKey(trip)
+        if (mapDownloads[key]?.isActive == true) return
+        mapDownloads[key] = viewModelScope.launch { offlineMaps.downloadForTrip(trip) }
+    }
+
+    fun pauseOfflineMap() {
+        val trip = selectedMapTrip() ?: return
+        mapDownloads.remove(TripMapKey(trip))?.cancel()
+        offlineMaps.pause(trip)
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val mapPlaces = combine(mapTripId, uiState.map { it.activeTrips }.distinctUntilChanged()) { id, activeTrips ->

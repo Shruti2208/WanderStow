@@ -31,7 +31,7 @@ internal fun SavedPlaceSearchFields(
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onSelectResult: (PlaceSearchResult) -> Unit,
-    onEnterCoordinates: () -> Unit,
+    onDropPin: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     val submit: () -> Unit = {
@@ -55,9 +55,9 @@ internal fun SavedPlaceSearchFields(
         PrimaryActionButton(R.string.explore_search_action, onClick = submit, enabled = state.canSearch)
         TextButton(onClick = {
             focusManager.clearFocus()
-            onEnterCoordinates()
+            onDropPin()
         }) {
-            Text(stringResource(R.string.saved_place_enter_coordinates))
+            Text(stringResource(R.string.saved_place_drop_pin))
         }
     }
 

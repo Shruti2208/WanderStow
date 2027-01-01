@@ -4,11 +4,13 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.StateFlow
+import com.shruti.wanderstow.places.search.PlaceSearchResult
+import com.shruti.wanderstow.trips.Trip
+import kotlinx.coroutines.flow.Flow
 
 internal interface OfflineMapDownloader {
-    val status: StateFlow<OfflineMapStatus>
-    suspend fun downloadForTrip()
+    fun observe(trip: Trip): Flow<OfflineMapState>
+    suspend fun downloadForTrip(trip: Trip, destination: PlaceSearchResult? = null)
 }
 
 @Module

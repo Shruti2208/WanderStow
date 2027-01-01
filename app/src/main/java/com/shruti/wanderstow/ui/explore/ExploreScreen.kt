@@ -22,7 +22,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,6 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shruti.wanderstow.R
+import com.shruti.wanderstow.maps.OfflineMapState
+import com.shruti.wanderstow.maps.OfflineMapStatus
+import com.shruti.wanderstow.maps.TripMapKey
 import com.shruti.wanderstow.places.search.PlaceSearchResult
 import com.shruti.wanderstow.ui.components.PageHeader
 import com.shruti.wanderstow.ui.components.PrimaryActionButton
@@ -75,15 +77,17 @@ internal fun ExploreRoute(viewModel: ExploreViewModel = hiltViewModel()) {
             ExploreMode.Map -> {
                 val mapPlaces by viewModel.mapPlaces.collectAsStateWithLifecycle(ExploreMapPlacesUiState())
                 val mapFilter by viewModel.mapFilter.collectAsStateWithLifecycle()
-                val offlineMapStatus by viewModel.offlineMapStatus.collectAsStateWithLifecycle()
-                LaunchedEffect(viewModel) { viewModel.loadOfflineMap() }
+                val offlineMap by viewModel.offlineMap.collectAsStateWithLifecycle(OfflineMapState())
+                val trip = state.activeTrips?.firstOrNull { it.id == mapPlaces.tripId }
+                val selectedMap = offlineMap.takeIf { trip != null && it.key == TripMapKey(trip) }
                 ExploreMapContent(
                     state = state,
                     mapPlaces = mapPlaces,
                     onSelectTrip = viewModel::selectMapTrip,
                     filter = mapFilter,
                     onSelectFilter = viewModel::selectMapFilter,
-                    offlineMapStatus = offlineMapStatus,
+                    offlineMapStatus = selectedMap?.status ?: OfflineMapStatus.Checking,
+                    mapRegion = selectedMap?.region,
                     onDownloadMap = viewModel::downloadOfflineMap,
                     onPauseDownload = viewModel::pauseOfflineMap,
                     modifier = Modifier.weight(1f).fillMaxWidth(),

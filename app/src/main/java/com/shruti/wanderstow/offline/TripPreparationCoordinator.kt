@@ -1,12 +1,10 @@
 package com.shruti.wanderstow.offline
 
-import com.shruti.wanderstow.maps.GrasmereRegion
 import com.shruti.wanderstow.maps.OfflineMapDownloader
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.offline.data.PlacesPackRepository
 import com.shruti.wanderstow.offline.data.PreparationCheckpointRepository
 import com.shruti.wanderstow.offline.data.PreparationCheckpointStatus
-import com.shruti.wanderstow.places.SavedPlace
 import com.shruti.wanderstow.places.search.PlaceSearchResult
 import com.shruti.wanderstow.trips.Trip
 import com.shruti.wanderstow.weather.TripWeatherStatus
@@ -41,7 +39,7 @@ internal class TripPreparationCoordinator @Inject constructor(
     private val livePreparation = MutableStateFlow<Pair<Trip, TripPreparationState>?>(null)
     private val mutableWeatherRefresh = MutableStateFlow<Pair<Trip, TripWeatherStatus>?>(null)
     val weatherRefresh = mutableWeatherRefresh.asStateFlow()
-    val mapStatus = offlineMap.status
+    fun observeMap(trip: Trip) = offlineMap.observe(trip)
 
     fun observe(tripId: UUID): Flow<TripPreparationSnapshot> = combine(
         livePreparation,
@@ -52,7 +50,6 @@ internal class TripPreparationCoordinator @Inject constructor(
         scope: CoroutineScope,
         trip: Trip,
         state: TripPreparationState,
-        savedPlaces: List<SavedPlace>,
         resumeMap: Boolean,
     ) {
         if (isDownloadRunning()) return
@@ -94,12 +91,19 @@ internal class TripPreparationCoordinator @Inject constructor(
                     trip.id, attemptId, progress.weatherDownloaded, progress.placesDownloaded,
                     PreparationCheckpointStatus.Complete,
                 )
-                if (offlineMap.status.value != OfflineMapStatus.Ready &&
-                    offlineMap.status.value != OfflineMapStatus.LimitReached &&
-                    canDownloadMap(trip, savedPlaces, resolvedDestination)
-                ) {
+                val map = offlineMap.observe(trip).first { it.status != OfflineMapStatus.Checking }
+                if (map.status.canDownload) {
+                    val cachedDestination = if (resolvedDestination == null && map.region == null) {
+                        placesPackRepository.observe(trip.id).first()
+                            ?.takeIf { it.destination == trip.destination }
+                            ?.let { pack ->
+                                val latitude = pack.destinationLatitude ?: return@let null
+                                val longitude = pack.destinationLongitude ?: return@let null
+                                PlaceSearchResult(pack.destination, null, latitude, longitude)
+                            }
+                    } else null
                     livePreparation.value = trip to progress.copy(status = TripPreparationStatus.DownloadingMap)
-                    offlineMap.downloadForTrip()
+                    offlineMap.downloadForTrip(trip, resolvedDestination ?: cachedDestination)
                     ensureActive()
                 }
                 livePreparation.value = trip to progress.copy(status = TripPreparationStatus.Complete)
@@ -121,21 +125,6 @@ internal class TripPreparationCoordinator @Inject constructor(
                 livePreparation.value = trip to progress.copy(status = TripPreparationStatus.Interrupted)
             }
         }
-    }
-
-    private suspend fun canDownloadMap(
-        trip: Trip,
-        savedPlaces: List<SavedPlace>,
-        resolvedDestination: PlaceSearchResult?,
-    ): Boolean {
-        if (savedPlaces.any { GrasmereRegion.contains(it.latitude, it.longitude) }) return true
-        if (resolvedDestination != null) {
-            return GrasmereRegion.contains(resolvedDestination.latitude, resolvedDestination.longitude)
-        }
-        val pack = placesPackRepository.observe(trip.id).first()?.takeIf { it.destination == trip.destination }
-        val latitude = pack?.destinationLatitude ?: return false
-        val longitude = pack.destinationLongitude ?: return false
-        return GrasmereRegion.contains(latitude, longitude)
     }
 
     fun cancelPreparation() {

@@ -92,7 +92,7 @@ class ExploreSearchTest {
                 initializer {
                     ExploreViewModel(
                         search, trips, savedPlaces, SavedStateHandle(mapOf("mapFilter" to MapPlaceFilter.Other)), discovery,
-                        OfflineMapRepository(context.applicationContext),
+                        OfflineMapRepository(context.applicationContext, search),
                     )
                 }
             }

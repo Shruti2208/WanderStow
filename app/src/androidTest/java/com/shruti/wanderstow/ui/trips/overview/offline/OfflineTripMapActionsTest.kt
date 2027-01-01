@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.shruti.wanderstow.R
-import com.shruti.wanderstow.maps.GrasmereRegion
+import com.shruti.wanderstow.maps.TripMapRegion
 import com.shruti.wanderstow.maps.OfflineMapStatus
 import com.shruti.wanderstow.offline.TripPreparationState
 import com.shruti.wanderstow.offline.TripPreparationStatus
@@ -46,7 +46,7 @@ class OfflineTripMapActionsTest {
                     Column {
                         TripMapPreview(map.value, onOpen = { opened = true })
                         TripDownloadAction(
-                            preparation.value, map.value, usesGrasmereMap = true,
+                            preparation.value, map.value,
                             onDownload = {
                                 map.value = OfflineMapStatus.Downloading
                                 preparation.value = TripPreparationState(TripPreparationStatus.DownloadingMap)
@@ -63,7 +63,7 @@ class OfflineTripMapActionsTest {
 
         val mapLimit = context.getString(
             R.string.trip_pack_map_limit,
-            Formatter.formatShortFileSize(context, GrasmereRegion.MAX_BYTES),
+            Formatter.formatShortFileSize(context, TripMapRegion.MAX_BYTES),
         )
         compose.onNodeWithText(mapLimit).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.trip_open_offline_map)).assertDoesNotExist()

@@ -42,7 +42,7 @@ class SavedPlaceSearchTest {
     val compose = createComposeRule()
 
     @Test
-    fun offersManualEntryAfterSearchFailsAndSavesTheSelectedResultToTheCurrentTrip() {
+    fun offersDropPinAfterSearchFailsAndSavesTheSelectedResultToTheCurrentTrip() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database = Room.inMemoryDatabaseBuilder(context, WanderStowDatabase::class.java).build()
         val store = ViewModelStore()
@@ -88,10 +88,8 @@ class SavedPlaceSearchTest {
             compose.onNode(searchField).performTextReplacement("  Grasmere  ")
             compose.onNodeWithText(searchButton).performClick()
             compose.onNodeWithText(context.getString(R.string.explore_search_failed)).assertIsDisplayed()
-            compose.onNodeWithText(context.getString(R.string.saved_place_enter_coordinates)).performClick()
-            compose.onNode(latitude).assertIsDisplayed()
-
-            compose.onNodeWithText(context.getString(R.string.saved_place_back_to_search)).performClick()
+            compose.onNodeWithText(context.getString(R.string.saved_place_drop_pin)).assertIsDisplayed()
+            compose.onNode(latitude).assertDoesNotExist()
             compose.onNodeWithText(searchButton).performClick()
             compose.onNodeWithText(checkNotNull(result.address)).performScrollTo().performClick()
             compose.onNode(latitude).assertDoesNotExist()

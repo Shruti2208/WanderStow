@@ -9,7 +9,7 @@ WanderStow is an offline-first Android companion for camping and road trips. Pla
 ## How a trip works
 
 1. **Plan your trip.** Open **Trips → New trip** and enter a destination and dates. Select **View trip** to build an itinerary, add gear to your packing list, and save places. You can also set a reminder from the trip overview.
-2. **Prepare for limited signal.** While online, select **Download trip** in the trip overview. Check readiness for the forecast, nearby places, and map separately. Offline map downloads currently cover the Grasmere area. In **Explore → Map**, select your trip to browse and filter its saved pins, or open the saved map once it’s ready.
+2. **Prepare for limited signal.** While online, select **Download trip** in the trip overview. Check readiness for the forecast, nearby places, and the map around your destination. In **Explore → Map**, select your trip to browse and filter its saved pins, or open the saved map once it’s ready. Use **Saved places → Add place → Drop a pin** to save a spot from the downloaded map while offline.
 3. **Record a route.** Open **Field → Start recording** and allow precise location. Pause, resume, or stop and save as you go. The recording notification returns you to Field. If a recording is interrupted, reopen Field to resume or save the points already recorded.
 4. **Keep a travel journal.** Open **Journal**, choose your trip, and select **Add note**. Attach up to six photos and add an optional location tag. WanderStow stores its own copies of the photos for offline viewing. Archived trips remain available in Journal.
 
