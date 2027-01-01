@@ -12,6 +12,7 @@ When starting a feature or module, begin with Android architecture. Open the rel
 | State ownership, ViewModels, Room Flow, or asynchronous actions | [Android state management](docs/skills/android-state-management/SKILL.md) | [State and effects](docs/skills/android-state-management/references/state-management.md) |
 | Compose screens, layout, theme, navigation, or accessibility | [Android presentation](docs/skills/android-presentation/SKILL.md) | [Compose presentation](docs/skills/android-presentation/references/presentation.md) |
 | Test coverage, regressions, or device verification | [Android testing](docs/skills/android-testing/SKILL.md) | [Test levels and checks](docs/skills/android-testing/references/testing.md) |
+| Any user-visible Android UI change | [Android UI demo](docs/skills/android-ui-demo/SKILL.md) | Compose UI coverage and the GitHub Pages walkthrough |
 
 ## Architecture decisions
 
