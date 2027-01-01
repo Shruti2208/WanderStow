@@ -23,7 +23,7 @@ RECORDER = ROOT / "docs/skills/android-ui-demo/scripts/record-demo.sh"
 MEDIA = "wanderstow-demo"
 CHAPTERS = (
     ("planning", "Create a Grasmere trip, plan a walk, set a reminder, and pack a rain jacket."),
-    ("explore", "Find Grasmere and nearby campsites in Explore, then download the trip pack."),
+    ("explore", "Find Grasmere in Explore, filter saved pins on the map, and start the trip download."),
     ("offline_map", "In airplane mode, open the downloaded map and save a pin that survives relaunch."),
     ("field", "Use simulated GPS to record a walk, pause, resume, and save the journey."),
     ("journeys", "Import a fictional GPX track, find it by name, and export a copy."),

@@ -39,10 +39,13 @@ def labels(nodes):
 
 
 def match(nodes, label, contains=False):
-    if contains:
-        return [node for node in nodes if any(label in node.get(key, "") for key in ("text", "content-desc"))]
-    return [node for node in nodes if any(label.casefold() == node.get(key, "").casefold()
-                                          for key in ("text", "content-desc"))]
+    expected = label.casefold()
+
+    def matches(value):
+        value = value.casefold()
+        return expected in value if contains else expected == value
+
+    return [node for node in nodes if any(matches(node.get(key, "")) for key in ("text", "content-desc"))]
 
 
 def wait_for(label, *, contains=False, timeout=15):
@@ -201,12 +204,13 @@ def explore():
     click("Add to trip", contains=True, timeout=35)
     click(TRIP)
     wait_for(f"Saved to {TRIP}")
-    click("Nearby amenities")
-    optional("Choose an active trip")
-    if match(screen(), TRIP):
-        optional(TRIP)
-    optional("Find amenities")
-    click("Campsites", timeout=45)
+    click("Map")
+    click("Choose an active trip")
+    click(TRIP)
+    wait_for(f"Trip: {TRIP}")
+    click("Campsites")
+    wait_for("No saved pins match this filter.")
+    click("All")
     launch()
     open_trip()
     click("Download trip")

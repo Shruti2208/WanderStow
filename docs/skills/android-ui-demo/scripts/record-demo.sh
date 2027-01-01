@@ -55,6 +55,10 @@ fi
 
 if (( $# > 0 )); then
     ANDROID_SERIAL=$serial "$@"
+    if ! kill -0 "$recorder" 2>/dev/null; then
+        echo "Android stopped recording before the walkthrough finished." >&2
+        exit 1
+    fi
 else
     echo "Recording for up to 3 minutes. Press Enter to finish this take."
     read -r -t 180 || true
