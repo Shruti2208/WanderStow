@@ -1,6 +1,8 @@
 package com.shruti.wanderstow.ui.places
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToKeyAction
@@ -76,7 +78,7 @@ class SavedPlacesNavigationTest {
                 val nameField = hasSetTextAction() and hasText(context.getString(R.string.saved_place_name))
                 val latitudeField = hasSetTextAction() and hasText(context.getString(R.string.saved_place_latitude_label))
                 val longitudeField = hasSetTextAction() and hasText(context.getString(R.string.saved_place_longitude_label))
-                compose.onNode(placeRow).performClick()
+                compose.onNode(placeRow).performSemanticsAction(SemanticsActions.OnClick)
                 compose.waitUntil(5_000) {
                     compose.onAllNodes(nameField and hasText(place.name)).fetchSemanticsNodes().size == 1
                 }
@@ -102,7 +104,8 @@ class SavedPlacesNavigationTest {
                     database.savedPlaceDao().findForTrip(trip.id.toString(), place.id.toString())
                 })
 
-                compose.onNodeWithText(otherPlace.name).performClick()
+                compose.onNode(hasClickAction() and hasText(otherPlace.name))
+                    .performSemanticsAction(SemanticsActions.OnClick)
                 val delete = context.getString(R.string.saved_place_delete)
                 compose.waitUntil(5_000) { compose.onAllNodesWithText(delete).fetchSemanticsNodes().size == 1 }
                 compose.onNodeWithText(delete).performScrollTo().performClick()
@@ -148,7 +151,12 @@ class SavedPlacesNavigationTest {
                 compose.onNodeWithText(context.getString(R.string.trip_back_to_saved_places)).performClick()
                 compose.onNodeWithText(emptyMessage).assertIsDisplayed()
                 compose.onNodeWithText(back).performClick()
-                compose.onNodeWithText(emptyTrip.name).performScrollTo().assertIsDisplayed()
+                val overviewTitle = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and
+                    hasText(emptyTrip.name)
+                compose.waitUntil(5_000) {
+                    compose.onAllNodes(overviewTitle).fetchSemanticsNodes().size == 1
+                }
+                compose.onNode(overviewTitle).performScrollTo().assertIsDisplayed()
             }
         } finally {
             try {

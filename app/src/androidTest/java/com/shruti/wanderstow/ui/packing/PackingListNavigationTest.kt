@@ -1,5 +1,7 @@
 package com.shruti.wanderstow.ui.packing
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -191,7 +193,12 @@ class PackingListNavigationTest {
                 assertEquals(3, saved.quantity)
                 assertFalse(saved.isPacked)
                 compose.onNodeWithText(back).performClick()
-                compose.onNodeWithText(emptyTrip.name).assertIsDisplayed()
+                val overviewTitle = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and
+                    hasText(emptyTrip.name)
+                compose.waitUntil(5_000) {
+                    compose.onAllNodes(overviewTitle).fetchSemanticsNodes().size == 1
+                }
+                compose.onNode(overviewTitle).performScrollTo().assertIsDisplayed()
             }
         } finally {
             try {
