@@ -1,6 +1,11 @@
 package com.shruti.wanderstow.ui.places
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -9,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -62,11 +69,7 @@ class SavedPlacesNavigationTest {
             }
 
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.waitUntil(5_000) {
-                    compose.onAllNodesWithText(trip.name).fetchSemanticsNodes().size == 1
-                }
-                compose.onNodeWithText(trip.name).performScrollTo().performClick()
-                compose.onNodeWithText(section).performScrollTo().performClick()
+                openSavedPlaces(trip, section)
                 val placeRow = hasText(place.name) and
                     hasText(context.getString(R.string.saved_place_latitude, place.latitude)) and
                     hasText(context.getString(R.string.saved_place_longitude, place.longitude))
@@ -75,7 +78,7 @@ class SavedPlacesNavigationTest {
                 val nameField = hasSetTextAction() and hasText(context.getString(R.string.saved_place_name))
                 val latitudeField = hasSetTextAction() and hasText(context.getString(R.string.saved_place_latitude_label))
                 val longitudeField = hasSetTextAction() and hasText(context.getString(R.string.saved_place_longitude_label))
-                compose.onNode(placeRow).performClick()
+                compose.onNode(placeRow).performSemanticsAction(SemanticsActions.OnClick)
                 compose.waitUntil(5_000) {
                     compose.onAllNodes(nameField and hasText(place.name)).fetchSemanticsNodes().size == 1
                 }
@@ -101,7 +104,8 @@ class SavedPlacesNavigationTest {
                     database.savedPlaceDao().findForTrip(trip.id.toString(), place.id.toString())
                 })
 
-                compose.onNodeWithText(otherPlace.name).performClick()
+                compose.onNode(hasClickAction() and hasText(otherPlace.name))
+                    .performSemanticsAction(SemanticsActions.OnClick)
                 val delete = context.getString(R.string.saved_place_delete)
                 compose.waitUntil(5_000) { compose.onAllNodesWithText(delete).fetchSemanticsNodes().size == 1 }
                 compose.onNodeWithText(delete).performScrollTo().performClick()
@@ -123,8 +127,7 @@ class SavedPlacesNavigationTest {
 
                 compose.onNodeWithContentDescription(backToTrips).performScrollTo().performClick()
 
-                compose.onNodeWithText(emptyTrip.name).performScrollTo().performClick()
-                compose.onNodeWithText(section).performScrollTo().performClick()
+                openSavedPlaces(emptyTrip, section)
                 val emptyMessage = context.getString(R.string.saved_places_empty)
                 compose.waitUntil(5_000) {
                     compose.onAllNodesWithText(emptyMessage).fetchSemanticsNodes().size == 1
@@ -148,7 +151,12 @@ class SavedPlacesNavigationTest {
                 compose.onNodeWithText(context.getString(R.string.trip_back_to_saved_places)).performClick()
                 compose.onNodeWithText(emptyMessage).assertIsDisplayed()
                 compose.onNodeWithText(back).performClick()
-                compose.onNodeWithText(emptyTrip.name).performScrollTo().assertIsDisplayed()
+                val overviewTitle = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and
+                    hasText(emptyTrip.name)
+                compose.waitUntil(5_000) {
+                    compose.onAllNodes(overviewTitle).fetchSemanticsNodes().size == 1
+                }
+                compose.onNode(overviewTitle).performScrollTo().assertIsDisplayed()
             }
         } finally {
             try {
@@ -167,5 +175,16 @@ class SavedPlacesNavigationTest {
                 database.close()
             }
         }
+    }
+
+    private fun openSavedPlaces(trip: Trip, section: String) {
+        val list = hasScrollToKeyAction()
+        compose.waitUntil(5_000) { compose.onAllNodes(list).fetchSemanticsNodes().size == 1 }
+        compose.onNode(list).performScrollToKey(trip.id.toString())
+        compose.onNode(hasClickAction() and hasText(trip.name))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        val savedPlaces = hasClickAction() and hasText(section)
+        compose.waitUntil(5_000) { compose.onAllNodes(savedPlaces).fetchSemanticsNodes().size == 1 }
+        compose.onNode(savedPlaces).performScrollTo().performClick()
     }
 }
